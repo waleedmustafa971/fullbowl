@@ -5,8 +5,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { drawCard, download, type CardSpec } from '../lib/card'
-import { canRunPhotoModel, embedCrop, loadPhotoModels, modelErrorMessage, PHOTO_MODEL_MB, scorePhoto, type PhotoModels } from '../lib/models'
-import { framings } from '../lib/framing'
+import { canRunPhotoModel, embedCrop, loadPhotoModels, modelErrorMessage, photoModelNotice, scorePhoto, type PhotoModels } from '../lib/models'
+import { framingCount, framings } from '../lib/framing'
 import { centerCrop, decode, type Crop } from '../lib/preprocess'
 
 const MAX_PHOTOS = 8
@@ -27,6 +27,7 @@ export default function Studio() {
   const [photos, setPhotos] = useState<Photo[]>([])
   const [busy, setBusy] = useState(false)
   const [framing, setFraming] = useState<{ photoKey: number; tried: number; best: Framing; base: Framing } | null>(null)
+  const [msPerPhoto, setMsPerPhoto] = useState<number | null>(null) // measured on this device, sizes the framing search
   const [useBestFraming, setUseBestFraming] = useState(true)
   const [name, setName] = useState('')
   const [showScore, setShowScore] = useState<boolean | null>(null) // null = default: show only if better than half
@@ -77,7 +78,9 @@ export default function Studio() {
         let patch: Partial<Photo>
         try {
           const bmp = await decode(list[i])
+          const t0 = performance.now()
           const s = scorePhoto(m, await embedCrop(m, bmp, centerCrop(bmp.width, bmp.height)))
+          setMsPerPhoto(performance.now() - t0)
           patch = { bmp, appeal: s.appeal, pct: s.appealPct }
         } catch {
           patch = { error: 'This browser could not read the file. Try a JPEG or PNG.' }
@@ -106,7 +109,8 @@ export default function Studio() {
   async function findFraming() {
     if (!best?.bmp || !models) return
     setBusy(true)
-    const crops = framings(best.bmp.width, best.bmp.height)
+    const all = framings(best.bmp.width, best.bmp.height)
+    const crops = all.slice(0, framingCount(msPerPhoto, all.length))
     const res: Framing[] = []
     for (let i = 0; i < crops.length; i++) {
       setStatus(`Trying framing ${i + 1} of ${crops.length}…`)
@@ -201,7 +205,7 @@ export default function Studio() {
           </label>
           <span className="text-sm text-ink/60">{photos.length}/{MAX_PHOTOS} photos</span>
           {!photos.length && !status && <span className="w-full text-xs text-ink/55">{canRunPhotoModel()
-            ? `The first photo downloads the ${PHOTO_MODEL_MB} MB photo model once (cached afterwards). On mobile data, Wi-Fi is kinder.`
+            ? photoModelNotice()
             : modelErrorMessage('photo')}</span>}
           {status && <span className="text-sm text-ink/70" role="status">{status}</span>}
         </div>
@@ -237,7 +241,11 @@ export default function Studio() {
             <h2 className="text-xl font-semibold">Best framing</h2>
             {!framing || framing.photoKey !== best.key ? (
               <>
-                <p className="mt-2 text-sm text-ink/70">Try up to 12 square crops of your best photo and keep the one the model likes most.</p>
+                <p className="mt-2 text-sm text-ink/70">{(() => {
+                  const n = framingCount(msPerPhoto, framings(best.bmp.width, best.bmp.height).length)
+                  const secs = msPerPhoto ? Math.max(1, Math.round((n * msPerPhoto) / 1000)) : null
+                  return `Try ${n} square crops of your best photo${secs ? ` (about ${secs} s on this device)` : ''} and keep the one the model likes most.`
+                })()}</p>
                 <button onClick={findFraming} disabled={busy} className="mt-3 rounded-lg px-4 py-2 ring-1 ring-bowl-200 disabled:opacity-50">
                   Find the best framing
                 </button>

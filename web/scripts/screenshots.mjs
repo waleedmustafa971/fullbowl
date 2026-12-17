@@ -3,56 +3,15 @@
 // Usage (from web/): node scripts/screenshots.mjs [BASE_URL]   default http://localhost:5199
 //   CHROME=/path/to/chrome overrides the browser. Pet photos come from competition data, so every screenshot except
 //   the cover is gitignored: upload them to the Kaggle writeup, never commit them.
-import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { launch, sleep } from './_cdp.mjs'
 
 const BASE = (process.argv[2] ?? 'http://localhost:5199').replace(/\/$/, '')
 const OUT = resolve('../docs/writeup/img')
-const CHROME = process.env.CHROME ?? ['C:/Program Files/Google/Chrome/Application/chrome.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find(existsSync)
-if (!CHROME) throw new Error('Chrome not found: set CHROME')
+const { send, evaluate, until, viewport, open, setFiles, close } = await launch()
 
-const profile = mkdtempSync(join(tmpdir(), 'fb-shots-'))
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--hide-scrollbars',
-  '--no-first-run', '--no-default-browser-check', '--mute-audio', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
-const port = await new Promise((ok, fail) => {
-  let err = ''
-  chrome.stderr.on('data', (d) => { err += d; const m = /DevTools listening on ws:\/\/[^:]+:(\d+)/.exec(err); if (m) ok(Number(m[1])) })
-  chrome.on('exit', (c) => fail(new Error(`chrome exited ${c}: ${err.slice(-400)}`)))
-})
-const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json()
-const ws = new WebSocket(target.webSocketDebuggerUrl)
-await new Promise((ok) => ws.addEventListener('open', ok, { once: true }))
-let seq = 0
-const pending = new Map(), waiters = []
-ws.addEventListener('message', (e) => {
-  const m = JSON.parse(e.data)
-  if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); if (m.error) p.fail(new Error(m.error.message)); else p.ok(m.result) }
-  else if (m.method) for (const w of [...waiters]) if (w.method === m.method) { waiters.splice(waiters.indexOf(w), 1); w.ok(m.params) }
-})
-const send = (method, params = {}) => new Promise((ok, fail) => { const id = ++seq; pending.set(id, { ok, fail }); ws.send(JSON.stringify({ id, method, params })) })
-const once = (method) => new Promise((ok) => waiters.push({ method, ok }))
-const evaluate = async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-async function until(expression, what, ms = 60000) {
-  for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(250)) if (await evaluate(expression)) return
-  throw new Error(`timed out waiting for ${what}`)
-}
-await send('Page.enable'); await send('Runtime.enable'); await send('DOM.enable')
-
-async function viewport(width, height, scale) {
-  const mobile = width < 600
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile })
-  await send('Emulation.setTouchEmulationEnabled', { enabled: mobile })
-}
-async function open(url) {
-  const loaded = once('Page.loadEventFired')
-  await send('Page.navigate', { url })
-  await loaded
-}
 // Scroll so the heading that starts with `text` sits just under the sticky header.
 const scrollTo = (text) => evaluate(`(() => {
   const h = [...document.querySelectorAll('h1,h2,h3')].find((e) => e.textContent.trim().startsWith(${JSON.stringify(text)}))
@@ -65,12 +24,6 @@ async function capture(name) {
   const { data } = await send('Page.captureScreenshot', { format: 'png' })
   writeFileSync(join(OUT, `${name}.png`), Buffer.from(data, 'base64'))
   console.log(`wrote docs/writeup/img/${name}.png`)
-}
-async function setFiles(selector, files) {
-  const { root } = await send('DOM.getDocument', { depth: -1 })
-  const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector })
-  if (!nodeId) throw new Error(`no ${selector}`)
-  await send('DOM.setFileInputFiles', { nodeId, files })
 }
 const textIs = (s) => `document.querySelector('main')?.innerText.includes(${JSON.stringify(s)})`
 
@@ -107,7 +60,5 @@ try {
   await open(`${BASE}/`); await until(`document.querySelectorAll('main a[href^="/pet/"]').length >= 2`, 'feed'); await capture('11_feed_mobile')
   await open(`${BASE}/pet/${top.id}`); await until(textIs('raised of'), 'pet page'); await capture('12_pet_mobile')
 } finally {
-  ws.close(); chrome.kill()
-  await sleep(500)
-  try { rmSync(profile, { recursive: true, force: true }) } catch { /* Chrome may still hold files briefly */ }
+  await close()
 }

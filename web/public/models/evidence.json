@@ -1430,6 +1430,76 @@
   "longstay_max_abs_diff_pp": 1.1102230246251565e-14,
   "risk_label_changes": 0
  },
+ "speed": {
+  "measured": "2026-12-17",
+  "base": "http://localhost:4173",
+  "method": "headless Chrome, CDP CPU throttling, cold cache per profile; inference = the time the page itself reports per photo, after the first; network not throttled (see download_ms)",
+  "results": [
+   {
+    "profile": "desktop",
+    "cpu_slowdown": 1,
+    "viewport": "1440x900",
+    "feed_cards_ms": 579,
+    "feed_lcp_ms": 836,
+    "adoption_model_ready_ms": 654,
+    "first_photo_total_ms": 8182,
+    "photo_inference_ms_median": 1673,
+    "photo_inference_ms_runs": [
+     2290,
+     1673,
+     1172
+    ]
+   },
+   {
+    "profile": "phone_4x_cpu",
+    "cpu_slowdown": 4,
+    "viewport": "390x844",
+    "feed_cards_ms": 3807,
+    "feed_lcp_ms": 1680,
+    "adoption_model_ready_ms": 2034,
+    "first_photo_total_ms": 21212,
+    "photo_inference_ms_median": 6809,
+    "photo_inference_ms_runs": [
+     6809,
+     6741,
+     6824
+    ]
+   },
+   {
+    "profile": "phone_6x_cpu",
+    "cpu_slowdown": 6,
+    "viewport": "390x844",
+    "feed_cards_ms": 6024,
+    "feed_lcp_ms": 3252,
+    "adoption_model_ready_ms": 2719,
+    "first_photo_total_ms": 32499,
+    "photo_inference_ms_median": 9203,
+    "photo_inference_ms_runs": [
+     9203,
+     9143,
+     10028
+    ]
+   }
+  ],
+  "download_ms": {
+   "slow_4g": {
+    "mbps": 1.6,
+    "rtt_ms": 150,
+    "shell": 1184,
+    "feed_with_photos": 6068,
+    "pet_page": 655,
+    "photo_model_once": 131665
+   },
+   "typical_4g": {
+    "mbps": 10,
+    "rtt_ms": 60,
+    "shell": 297,
+    "feed_with_photos": 1079,
+    "pet_page": 213,
+    "photo_model_once": 21174
+   }
+  }
+ },
  "care_costs": {
   "currency": "RM",
   "version": "2026-12-16",

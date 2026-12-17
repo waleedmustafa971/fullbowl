@@ -20,6 +20,7 @@ dedup = load("m2_dedup_errors")
 m4s = load("m4_sensitivity")
 cost = load("cost_model")
 bytes_ = load("page_bytes")
+mobile = load("mobile_latency")
 prices = json.load(open(f"{ROOT}/tools/prices.json", encoding="utf8"))
 costs = json.load(open(f"{ROOT}/web/public/models/care_costs.json", encoding="utf8"))
 
@@ -77,6 +78,7 @@ evidence = {
             "base_conversion": m4["base_conversion"], "summary": m4["summary_share_of_oracle_revenue"],
             "prior_sensitivity": m4s["rows"], "deployed_prior_weight": m4s["deployed_prior_weight"]},
     "browser_parity": parity,
+    "speed": mobile,
     "care_costs": {k: v for k, v in costs.items() if k not in ("note",)},
     "cost": {**{k: cost[k] for k in ("computed", "usd_myr", "usage", "giving", "per_mau", "fixed_rm_month", "marginal_rm_per_1000",
                                      "stripe_fee_examples_rm", "stripe_fee_monthly_10_rm", "breakeven_donor_rate", "scenarios")},

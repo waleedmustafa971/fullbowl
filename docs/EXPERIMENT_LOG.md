@@ -248,3 +248,21 @@ Fresh clone of commit 6ef570d, competition data and verified Zenodo files only, 
 in 2 h 2 min (photo embedding 1 h 30 min of it; the notebook uses the GPU when Kaggle provides one). Every checked
 number matched the published artifact exactly (difference 0.0000): M2 RMSE 17.788 and Spearman 0.4715, duplicate-
 grouped RMSE 17.781, M2b ρ −0.2458, M1 QWK 0.4168, long-stay AUC 0.7713 and ECE 0.0102, M3 PR-AUC 0.8783, M4 0.9344.
+
+## 2026-12-17: Speed on emulated phones (web/scripts/measure_mobile.mjs → artifacts/mobile_latency.json)
+Production build (vite preview), headless Chrome, cold cache, CPU slowed with Chrome's throttling. Network not
+throttled; download times computed from the measured brotli sizes.
+
+| Device | Feed shows pets | LCP | Adoption model ready | First photo (local, incl. compile) | Each further photo |
+|---|---|---|---|---|---|
+| Laptop (1×) | 0.6 s | 0.8 s | 0.7 s | 8.2 s | 1.7 s |
+| Phone (4× CPU) | 3.8 s | 1.7 s | 2.0 s | 21.2 s | 6.8 s |
+| Slow phone (6× CPU) | 6.0 s | 3.3 s | 2.7 s | 32.5 s | 9.2 s |
+
+Photo model download: 21 s at 10 Mbit/s, 2.2 min at 1.6 Mbit/s. Consequences, shipped and tested
+(tests/client_edge.test.ts): the notice before download states 26 MB and 2 s / 7 s per photo (tied to this artifact);
+Studio's framing search now tries as many crops as fit in 20 s on the device (most promising first, minimum 4).
+On the 4× phone it tried 4 crops in 22.4 s (was 12 crops, about 80 s); on the laptop 10 in 10.3 s.
+Not done: multi-threaded WebAssembly needs full cross-origin isolation, which would break the Studio checkout
+opened in a new tab, and CPU throttling may not slow worker threads, so a threaded speedup could not be measured
+honestly here.

@@ -57,6 +57,7 @@ export default function Models() {
   const m3 = ev.abuse, cvAll = m3.cv.all, cvLand = m3.cv.landing_like_3_to_30, rt = ev.redteam
   const ask = ev.ask, horizons = Object.keys(ask.summary).sort((a, b) => +a - +b)
   const bp = ev.browser_parity
+  const speed = ev.speed
   const cc = ev.care_costs
   const strata = ev.transfer.within_stratum as any[]
   const allNeg = strata.every((r) => r.rho_speed < 0)
@@ -269,6 +270,29 @@ export default function Models() {
             computes in float32, so both runtimes do the same arithmetic.
           </p>
         ) : <p>Parity measurement pending.</p>}
+        {speed && (() => {
+          const by = (name: string) => (speed.results as any[]).find((r) => r.profile === name)
+          const d = by('desktop'), p4 = by('phone_4x_cpu'), p6 = by('phone_6x_cpu')
+          const s = (ms: number) => `${f(ms / 1000, 1)} s`
+          return (
+            <>
+              <p>
+                <strong>Speed.</strong> Measured on the production build in Chrome, with the CPU slowed to emulate phones (4×, as
+                Lighthouse does for mobile, and 6× for a slow phone):
+              </p>
+              <Table head={['Device', 'Feed shows pets', 'Adoption model ready', 'Each photo']}
+                rows={[['Laptop', d, '1×'], ['Phone', p4, '4× slower CPU'], ['Slow phone', p6, '6× slower CPU']].map(([label, r, note]: any[]) =>
+                  [`${label} (${note})`, s(r.feed_cards_ms), s(r.adoption_model_ready_ms), s(r.photo_inference_ms_median)])} />
+              <p>
+                The first photo also downloads the model once: {s(speed.download_ms.typical_4g.photo_model_once)} on a 10 Mbit/s
+                connection and {f(speed.download_ms.slow_4g.photo_model_once / 60000, 1)} minutes at 1.6 Mbit/s, computed from
+                the measured compressed size. That is why the photo model is never needed to see pets, predict a wait or give,
+                why its size and these times are shown before anyone downloads it, and why Studio's framing search tries only
+                as many crops as fit in 20 seconds on the device in use (4 on the slower phone).
+              </p>
+            </>
+          )
+        })()}
       </Section>
 
       <Section title="5 · Care goals: what the predicted wait costs">

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import ProgressBar from '../components/ProgressBar'
 import { careGoal, type CareCosts } from '../lib/careCost'
 import type { GbmModel } from '../lib/gbm'
-import { canRunPhotoModel, embedPhoto, loadNeed, loadPhotoModels, modelErrorMessage, needProba, PHOTO_MODEL_MB, scorePhoto,
+import { canRunPhotoModel, embedPhoto, loadNeed, loadPhotoModels, modelErrorMessage, needProba, photoModelNotice, scorePhoto,
   type Listing, type PhotoScores } from '../lib/models'
 import { riskBand } from '../lib/pets'
 
@@ -94,7 +94,7 @@ export default function ListPet() {
             </Field>
             <p className="mt-1 text-xs text-ink/55">
               {canRunPhotoModel()
-                ? `The first photo downloads the ${PHOTO_MODEL_MB} MB photo model once (cached afterwards). On mobile data, Wi-Fi is kinder.`
+                ? photoModelNotice()
                 : modelErrorMessage('photo')}
             </p>
           </div>

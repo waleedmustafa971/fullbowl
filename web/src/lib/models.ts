@@ -21,6 +21,15 @@ export interface Models extends PhotoModels { need: GbmModel }
  *  22.0 MB + ONNX Runtime WebAssembly 4.1 MB + its JavaScript 0.1 MB, brotli, 2026-12-17). Shown before anyone downloads
  *  it. tests/client_edge.test.ts checks it against artifacts/page_bytes.json. */
 export const PHOTO_MODEL_MB = 26
+/** Seconds to score one photo after the model is loaded, median, measured by web/scripts/measure_mobile.mjs on the
+ *  production build: a laptop, and a phone with a 4× slower CPU (Lighthouse's mobile setting). Tested against
+ *  artifacts/mobile_latency.json. */
+export const PHOTO_SECONDS = { laptop: 2, phone: 7 }
+
+/** Shown before anyone downloads the photo model. */
+export const photoModelNotice = () =>
+  `The first photo downloads the ${PHOTO_MODEL_MB} MB photo model once (cached afterwards; on mobile data, Wi-Fi is kinder). ` +
+  `Each photo then takes about ${PHOTO_SECONDS.laptop} s on a laptop and ${PHOTO_SECONDS.phone} s on a slower phone.`
 
 async function getJson<T>(url: string): Promise<T> {
   const r = await fetch(url)
