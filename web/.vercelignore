@@ -1,0 +1,8 @@
+# Upload list for `vercel deploy` from web/. Explicit so the CLI never falls back to .gitignore
+# (public/demo and *.onnx must ship to the demo page, but are kept out of git: Kaggle rules B.4.b).
+.env*
+.vercel
+node_modules
+dist
+tests
+db

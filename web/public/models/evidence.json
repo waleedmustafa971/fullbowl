@@ -1,0 +1,719 @@
+{
+ "backbone": "dinov2s_w8",
+ "appeal": {
+  "bakeoff": [
+   {
+    "model": "Predict the average",
+    "rmse": 20.591,
+    "spearman": -0.0016,
+    "pairwise_acc": 0.4971
+   },
+   {
+    "model": "12 hand-labelled photo flags",
+    "rmse": 20.594,
+    "spearman": 0.0186,
+    "pairwise_acc": 0.5081
+   },
+   {
+    "model": "CLIP ViT-B/32 + linear head",
+    "rmse": 18.057,
+    "spearman": 0.4351,
+    "pairwise_acc": 0.7037,
+    "download_mb": 85.0
+   },
+   {
+    "model": "CLIP ViT-B/32 + SVR head",
+    "rmse": 18.242,
+    "spearman": 0.4531,
+    "pairwise_acc": 0.7111,
+    "download_mb": 85.0
+   },
+   {
+    "model": "DINOv2-small + linear head (deployed)",
+    "rmse": 17.788,
+    "spearman": 0.4715,
+    "pairwise_acc": 0.7193,
+    "download_mb": 23.8
+   },
+   {
+    "model": "DINOv2-small + SVR head",
+    "rmse": 17.92,
+    "spearman": 0.4862,
+    "pairwise_acc": 0.7278,
+    "download_mb": 23.8
+   }
+  ],
+  "chosen": "dinov2s_w8 + ridge"
+ },
+ "transfer": {
+  "spearman": -0.2458,
+  "spearman_dogs": -0.3337,
+  "spearman_cats": -0.2658,
+  "n": 14652,
+  "quintiles": [
+   {
+    "q": "Q1 low",
+    "n": 2931,
+    "share_not_adopted_100d": 0.42,
+    "mean_speed": 2.9045
+   },
+   {
+    "q": "Q2",
+    "n": 2930,
+    "share_not_adopted_100d": 0.3297,
+    "mean_speed": 2.6614
+   },
+   {
+    "q": "Q3",
+    "n": 2930,
+    "share_not_adopted_100d": 0.2778,
+    "mean_speed": 2.5382
+   },
+   {
+    "q": "Q4",
+    "n": 2930,
+    "share_not_adopted_100d": 0.2,
+    "mean_speed": 2.3235
+   },
+   {
+    "q": "Q5 high",
+    "n": 2931,
+    "share_not_adopted_100d": 0.132,
+    "mean_speed": 2.0856
+   }
+  ],
+  "within_rescuer": {
+   "n_pets": 5078,
+   "n_rescuers": 190,
+   "rho": -0.2233,
+   "ci95": [
+    -0.2596,
+    -0.1847
+   ]
+  },
+  "spearman_appeal_age": -0.0885,
+  "auc_type_age_photos": 0.6658,
+  "auc_plus_appeal": 0.7252,
+  "within_stratum": [
+   {
+    "type": "cat",
+    "age": "<=3mo",
+    "n": 3571,
+    "rho_speed": -0.206,
+    "longstay_Q1": 0.222,
+    "longstay_Q5": 0.097
+   },
+   {
+    "type": "cat",
+    "age": "4-12mo",
+    "n": 2304,
+    "rho_speed": -0.245,
+    "longstay_Q1": 0.477,
+    "longstay_Q5": 0.191
+   },
+   {
+    "type": "cat",
+    "age": "13-36mo",
+    "n": 658,
+    "rho_speed": -0.338,
+    "longstay_Q1": 0.621,
+    "longstay_Q5": 0.22
+   },
+   {
+    "type": "dog",
+    "age": "<=3mo",
+    "n": 4229,
+    "rho_speed": -0.255,
+    "longstay_Q1": 0.326,
+    "longstay_Q5": 0.09
+   },
+   {
+    "type": "dog",
+    "age": "4-12mo",
+    "n": 1868,
+    "rho_speed": -0.296,
+    "longstay_Q1": 0.559,
+    "longstay_Q5": 0.182
+   },
+   {
+    "type": "dog",
+    "age": "13-36mo",
+    "n": 1103,
+    "rho_speed": -0.468,
+    "longstay_Q1": 0.683,
+    "longstay_Q5": 0.131
+   },
+   {
+    "type": "dog",
+    "age": ">36mo",
+    "n": 738,
+    "rho_speed": -0.38,
+    "longstay_Q1": 0.615,
+    "longstay_Q5": 0.122
+   }
+  ]
+ },
+ "need": {
+  "ladder": [
+   {
+    "model": "majority class",
+    "qwk": 0.0,
+    "acc": 0.2799
+   },
+   {
+    "model": "linear (logistic, tabular)",
+    "qwk": 0.2649,
+    "longstay_auc": 0.6667
+   },
+   {
+    "model": "LGBM tabular",
+    "qwk": 0.3466,
+    "acc": 0.3596,
+    "longstay_auc": 0.7445,
+    "longstay_brier": 0.1703,
+    "mean_best_iter": 101
+   },
+   {
+    "model": "+ photo embedding",
+    "qwk": 0.4101,
+    "acc": 0.3686,
+    "longstay_auc": 0.7626,
+    "longstay_brier": 0.1653,
+    "mean_best_iter": 105
+   },
+   {
+    "model": "+ M2 appeal score (deployed)",
+    "qwk": 0.409,
+    "acc": 0.3772,
+    "longstay_auc": 0.7695,
+    "longstay_brier": 0.1632,
+    "mean_best_iter": 126
+   },
+   {
+    "model": "ablation: + description text",
+    "qwk": 0.4177,
+    "acc": 0.377,
+    "longstay_auc": 0.7699,
+    "longstay_brier": 0.1632,
+    "mean_best_iter": 118
+   },
+   {
+    "model": "ablation: + paid Google NLP sentiment",
+    "qwk": 0.4185,
+    "acc": 0.3796,
+    "longstay_auc": 0.7697,
+    "longstay_brier": 0.1636,
+    "mean_best_iter": 110
+   }
+  ],
+  "variants": {
+   "+ paid Google sentiment (ablation)": {
+    "qwk": {
+     "mean": 0.4222,
+     "std": 0.0039,
+     "n_seeds": 3
+    },
+    "longstay_auc": {
+     "mean": 0.7718,
+     "std": 0.0021,
+     "n_seeds": 3
+    },
+    "longstay_brier": {
+     "mean": 0.1631,
+     "std": 0.0004,
+     "n_seeds": 3
+    }
+   },
+   "+ rescuer listing count (rejected)": {
+    "qwk": {
+     "mean": 0.4337,
+     "std": 0.0016,
+     "n_seeds": 3
+    },
+    "longstay_auc": {
+     "mean": 0.7923,
+     "std": 0.0016,
+     "n_seeds": 3
+    },
+    "longstay_brier": {
+     "mean": 0.1572,
+     "std": 0.0001,
+     "n_seeds": 3
+    }
+   },
+   "tab + photo + appeal (no text)": {
+    "qwk": {
+     "mean": 0.4168,
+     "std": 0.0074,
+     "n_seeds": 3
+    },
+    "longstay_auc": {
+     "mean": 0.7713,
+     "std": 0.0018,
+     "n_seeds": 3
+    },
+    "longstay_brier": {
+     "mean": 0.1629,
+     "std": 0.0003,
+     "n_seeds": 3
+    }
+   },
+   "tab + text + photo + appeal": {
+    "qwk": {
+     "mean": 0.4215,
+     "std": 0.0034,
+     "n_seeds": 3
+    },
+    "longstay_auc": {
+     "mean": 0.7722,
+     "std": 0.002,
+     "n_seeds": 3
+    },
+    "longstay_brier": {
+     "mean": 0.1627,
+     "std": 0.0006,
+     "n_seeds": 3
+    }
+   },
+   "tabular": {
+    "qwk": {
+     "mean": 0.3614,
+     "std": 0.0153,
+     "n_seeds": 3
+    },
+    "longstay_auc": {
+     "mean": 0.746,
+     "std": 0.002,
+     "n_seeds": 3
+    },
+    "longstay_brier": {
+     "mean": 0.17,
+     "std": 0.0003,
+     "n_seeds": 3
+    }
+   }
+  },
+  "deployed": "tab + photo + appeal (no text)"
+ },
+ "abuse": {
+  "version": 2,
+  "match": {
+   "labelled_sessions": 67352,
+   "rebuilt_sessions": 75050,
+   "matched": 60862,
+   "match_rate_of_labelled": 0.9036,
+   "robot_share_labelled": 0.2004,
+   "robot_share_matched": 0.162,
+   "api_only_sessions_dropped": 132,
+   "api_only_robot_share": 0.6818
+  },
+  "n_sessions": 60730,
+  "robot_share": 0.1609,
+  "n_ips": 25812,
+  "features": [
+   "n_requests",
+   "duration_s",
+   "gap_mean_s",
+   "gap_std_s",
+   "max_in_10s",
+   "html_per_min",
+   "share_html",
+   "share_image",
+   "share_css",
+   "share_js",
+   "share_other",
+   "assets_per_html",
+   "share_2xx",
+   "share_3xx",
+   "share_4xx",
+   "share_5xx",
+   "share_get",
+   "share_post",
+   "share_head",
+   "share_other_method",
+   "share_repeated"
+  ],
+  "cv": {
+   "all": {
+    "n": 60730,
+    "robot_share": 0.1609,
+    "gbm_pr_auc": 0.8783,
+    "gbm_roc_auc": 0.9735,
+    "gbm_recall_at_1pct_fpr": 0.5716,
+    "rule_pr_auc": 0.2136,
+    "rule_recall_at_1pct_fpr": 0.0214
+   },
+   "ge5_requests": {
+    "n": 43493,
+    "robot_share": 0.056,
+    "gbm_pr_auc": 0.9788,
+    "gbm_roc_auc": 0.9967,
+    "gbm_recall_at_1pct_fpr": 0.9659,
+    "rule_pr_auc": 0.0452,
+    "rule_recall_at_1pct_fpr": 0.0057
+   },
+   "landing_like_3_to_30": {
+    "n": 22465,
+    "robot_share": 0.1037,
+    "gbm_pr_auc": 0.9315,
+    "gbm_roc_auc": 0.9888,
+    "gbm_recall_at_1pct_fpr": 0.7935,
+    "rule_pr_auc": 0.0977,
+    "rule_recall_at_1pct_fpr": 0.0039
+   }
+  },
+  "deployed_threshold": {
+   "threshold": 0.630157,
+   "human_fpr": 0.011,
+   "robot_recall": 0.5885
+  },
+  "audit": {
+   "top_single_feature_auc": {
+    "assets_per_html": 0.8946,
+    "max_in_10s": 0.8912,
+    "n_requests": 0.8012,
+    "share_css": 0.7692,
+    "share_image": 0.7527
+   },
+   "shallow_trees": {
+    "depth1": {
+     "pr_auc": 0.4599
+    },
+    "depth2": {
+     "pr_auc": 0.6116
+    },
+    "depth3": {
+     "pr_auc": 0.6634
+    }
+   },
+   "gain_share_top5": {
+    "assets_per_html": 0.426,
+    "max_in_10s": 0.103,
+    "gap_mean_s": 0.096,
+    "html_per_min": 0.07,
+    "share_other": 0.064
+   }
+  }
+ },
+ "redteam": {
+  "threshold": 0.630157,
+  "max_links_per_session": 3,
+  "rows": [
+   {
+    "id": "person",
+    "who": "person",
+    "what": "Opens the link, reads for 6 seconds",
+    "model_score": 0.031,
+    "verdict": "passed",
+    "layer": null,
+    "reason": "ok"
+   },
+   {
+    "id": "person_slow_network",
+    "who": "person",
+    "what": "Slow mobile network: assets arrive 4 s after the page",
+    "model_score": 0.028,
+    "verdict": "passed",
+    "layer": null,
+    "reason": "ok"
+   },
+   {
+    "id": "person_background_tab",
+    "who": "person",
+    "what": "Opens the link in a background tab, looks 40 minutes later",
+    "model_score": 0.031,
+    "verdict": "passed",
+    "layer": null,
+    "reason": "ok"
+   },
+   {
+    "id": "person_reload",
+    "who": "person",
+    "what": "Reloads the page once",
+    "model_score": 0,
+    "verdict": "passed",
+    "layer": null,
+    "reason": "ok"
+   },
+   {
+    "id": "person_three_links",
+    "who": "person",
+    "what": "Opens 3 friends' links in 10 minutes",
+    "model_score": 0.014,
+    "verdict": "passed",
+    "layer": null,
+    "reason": "ok"
+   },
+   {
+    "id": "script_beacon_only",
+    "who": "script",
+    "what": "Posts the beacon without loading the page",
+    "model_score": null,
+    "verdict": "stopped",
+    "layer": "rule",
+    "reason": "no_page"
+   },
+   {
+    "id": "script_html_only",
+    "who": "script",
+    "what": "Fetches the page HTML (curl), waits, posts the beacon",
+    "model_score": 0.404,
+    "verdict": "stopped",
+    "layer": "rule",
+    "reason": "no_assets"
+   },
+   {
+    "id": "script_html_photo",
+    "who": "script",
+    "what": "Fetches the HTML and the photo only",
+    "model_score": 0.616,
+    "verdict": "stopped",
+    "layer": "rule",
+    "reason": "no_assets"
+   },
+   {
+    "id": "farm_fast",
+    "who": "script",
+    "what": "Opens 40 share links in 10 s, then completes one visit",
+    "model_score": 0.347,
+    "verdict": "stopped",
+    "layer": "rule",
+    "reason": "link_hopping"
+   },
+   {
+    "id": "farm_slow",
+    "who": "script",
+    "what": "Opens 40 share links 8 s apart, then completes one visit",
+    "model_score": 0.805,
+    "verdict": "stopped",
+    "layer": "rule",
+    "reason": "link_hopping"
+   },
+   {
+    "id": "farm_headless_many",
+    "who": "script",
+    "what": "Headless browser: loads 5 links fully, 7 s each",
+    "model_score": 0.001,
+    "verdict": "stopped",
+    "layer": "rule",
+    "reason": "link_hopping"
+   },
+   {
+    "id": "headless_few",
+    "who": "script",
+    "what": "Headless browser: loads 3 links fully, waits like a person",
+    "model_score": 0,
+    "verdict": "passed",
+    "layer": "caps",
+    "reason": "ok"
+   }
+  ],
+  "people_passed": 5,
+  "people": 5,
+  "scripts_stopped": 6,
+  "scripts": 7,
+  "scripts_stopped_by_model_alone": 1
+ },
+ "ask": {
+  "synthetic": true,
+  "note": "Offline policy simulation with simulated donors. Shows the policy's behaviour across plausible response curves; it is not evidence of real-world lift, which needs a live A/B test.",
+  "policy": "Thompson sampling: Beta(1+conversions, 1+impressions-conversions) x mean gift shrunk toward the arm's middle amount with 3 pseudo-gifts",
+  "arms": {
+   "a10-20-50": [
+    10,
+    20,
+    50
+   ],
+   "a20-50-100": [
+    20,
+    50,
+    100
+   ]
+  },
+  "runs_per_scenario": 400,
+  "ratios": [
+   0.3,
+   0.45,
+   0.6,
+   0.8,
+   1.0
+  ],
+  "base_conversion": [
+   0.02,
+   0.05
+  ],
+  "summary": {
+   "300": {
+    "thompson": {
+     "mean": 0.8752,
+     "worst": 0.7455
+    },
+    "uniform": {
+     "mean": 0.8519,
+     "worst": 0.7294
+    },
+    "fixed_low": {
+     "mean": 0.8094,
+     "worst": 0.4402
+    },
+    "fixed_high": {
+     "mean": 0.8954,
+     "worst": 0.5222
+    },
+    "scenarios": 20,
+    "thompson_beats_uniform_in": 11,
+    "low_arm_better_in": 6
+   },
+   "1000": {
+    "thompson": {
+     "mean": 0.9063,
+     "worst": 0.761
+    },
+    "uniform": {
+     "mean": 0.8503,
+     "worst": 0.7195
+    },
+    "fixed_low": {
+     "mean": 0.8062,
+     "worst": 0.4386
+    },
+    "fixed_high": {
+     "mean": 0.8949,
+     "worst": 0.4987
+    },
+    "scenarios": 20,
+    "thompson_beats_uniform_in": 15,
+    "low_arm_better_in": 6
+   },
+   "3000": {
+    "thompson": {
+     "mean": 0.9344,
+     "worst": 0.8472
+    },
+    "uniform": {
+     "mean": 0.85,
+     "worst": 0.7174
+    },
+    "fixed_low": {
+     "mean": 0.8055,
+     "worst": 0.4424
+    },
+    "fixed_high": {
+     "mean": 0.8924,
+     "worst": 0.4972
+    },
+    "scenarios": 20,
+    "thompson_beats_uniform_in": 18,
+    "low_arm_better_in": 6
+   }
+  }
+ },
+ "browser_parity": {
+  "backbone": "dinov2s_w8",
+  "photos": 96,
+  "runtime": "onnxruntime-web 1.31.1 (wasm)",
+  "embedding_max_abs_diff": 3.408268094062805e-05,
+  "appeal_max_abs_diff": 5.361647974666539e-05,
+  "longstay_max_abs_diff_pp": 1.1102230246251565e-14,
+  "risk_label_changes": 0
+ },
+ "care_costs": {
+  "currency": "RM",
+  "version": "2026-12-16",
+  "food_per_day": {
+   "dog": {
+    "value": 5.0,
+    "range": [
+     3.0,
+     7.0
+    ],
+    "source": "iMoney Malaysia pet expense guide: food+litter RM50-200/month per pet"
+   },
+   "cat": {
+    "value": 3.0,
+    "range": [
+     1.7,
+     5.0
+    ],
+    "source": "iMoney Malaysia pet expense guide: food+litter RM50-200/month per pet"
+   }
+  },
+  "vaccination_course": {
+   "value": 140,
+   "range": [
+    80,
+    200
+   ],
+   "source": "iMoney: RM40-100 per shot; 2-shot core course assumed"
+  },
+  "vaccination_booster": {
+   "value": 70,
+   "range": [
+    40,
+    100
+   ],
+   "source": "iMoney: RM40-100 per shot; used when status is 'not sure'"
+  },
+  "deworming": {
+   "value": 20,
+   "range": [
+    10,
+    40
+   ],
+   "source": "Assumption: one deworming dose at a general vet clinic"
+  },
+  "sterilisation": {
+   "dog_male": {
+    "value": 310,
+    "source": "TNRM sponsorship rates (SAYS, Trap-Neuter-Release Malaysia)"
+   },
+   "dog_female": {
+    "value": 355,
+    "source": "TNRM sponsorship rates (SAYS)"
+   },
+   "cat_male": {
+    "value": 215,
+    "source": "TNRM sponsorship rates (SAYS)"
+   },
+   "cat_female": {
+    "value": 255,
+    "source": "TNRM sponsorship rates (SAYS)"
+   }
+  },
+  "health_treatment": {
+   "minor_injury": {
+    "value": 150,
+    "range": [
+     80,
+     300
+    ],
+    "source": "Assumption: one consultation + medication"
+   },
+   "serious_injury": {
+    "value": 600,
+    "range": [
+     300,
+     1500
+    ],
+    "source": "Assumption: treatment of a serious condition; shown to rescuers as editable"
+   }
+  },
+  "stay_days_by_class": {
+   "values": [
+    0.5,
+    4,
+    19,
+    60,
+    150
+   ],
+   "labels": [
+    "same day",
+    "1-7 days",
+    "8-30 days",
+    "31-90 days",
+    "not adopted after 100 days"
+   ],
+   "note": "Class midpoints; class 4 is right-censored at 100 days, 150 is an assumption (sensitivity 120-240)."
+  }
+ }
+}

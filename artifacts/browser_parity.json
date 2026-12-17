@@ -1,0 +1,9 @@
+{
+ "backbone": "dinov2s_w8",
+ "photos": 96,
+ "runtime": "onnxruntime-web 1.31.1 (wasm)",
+ "embedding_max_abs_diff": 0.00003408268094062805,
+ "appeal_max_abs_diff": 0.00005361647974666539,
+ "longstay_max_abs_diff_pp": 1.1102230246251565e-14,
+ "risk_label_changes": 0
+}

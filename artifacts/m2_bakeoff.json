@@ -1,0 +1,56 @@
+[
+  {
+    "model": "mean baseline",
+    "rmse": 20.591,
+    "spearman": -0.0016,
+    "pairwise_acc": 0.4971
+  },
+  {
+    "model": "12 metadata flags (ridge)",
+    "rmse": 20.594,
+    "spearman": 0.0186,
+    "pairwise_acc": 0.5081
+  },
+  {
+    "model": "clip_b32_q8 + ridge",
+    "rmse": 18.057,
+    "spearman": 0.4351,
+    "pairwise_acc": 0.7037,
+    "download_mb": 85.0
+  },
+  {
+    "model": "clip_b32_q8 + SVR",
+    "rmse": 18.242,
+    "spearman": 0.4531,
+    "pairwise_acc": 0.7111,
+    "download_mb": 85.0
+  },
+  {
+    "model": "dinov2s_q8 + ridge",
+    "rmse": 17.807,
+    "spearman": 0.4708,
+    "pairwise_acc": 0.7189,
+    "download_mb": 23.3
+  },
+  {
+    "model": "dinov2s_q8 + SVR",
+    "rmse": 17.93,
+    "spearman": 0.486,
+    "pairwise_acc": 0.7248,
+    "download_mb": 23.3
+  },
+  {
+    "model": "dinov2s_w8 + ridge",
+    "rmse": 17.788,
+    "spearman": 0.4715,
+    "pairwise_acc": 0.7193,
+    "download_mb": 23.8
+  },
+  {
+    "model": "dinov2s_w8 + SVR",
+    "rmse": 17.92,
+    "spearman": 0.4862,
+    "pairwise_acc": 0.7278,
+    "download_mb": 23.8
+  }
+]

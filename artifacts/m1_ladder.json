@@ -1,0 +1,52 @@
+[
+  {
+    "model": "majority class",
+    "qwk": 0.0,
+    "acc": 0.2799
+  },
+  {
+    "model": "linear (logistic, tabular)",
+    "qwk": 0.2649,
+    "longstay_auc": 0.6667
+  },
+  {
+    "model": "LGBM tabular",
+    "qwk": 0.3466,
+    "acc": 0.3596,
+    "longstay_auc": 0.7445,
+    "longstay_brier": 0.1703,
+    "mean_best_iter": 101
+  },
+  {
+    "model": "+ photo embedding",
+    "qwk": 0.4101,
+    "acc": 0.3686,
+    "longstay_auc": 0.7626,
+    "longstay_brier": 0.1653,
+    "mean_best_iter": 105
+  },
+  {
+    "model": "+ M2 appeal score (deployed)",
+    "qwk": 0.409,
+    "acc": 0.3772,
+    "longstay_auc": 0.7695,
+    "longstay_brier": 0.1632,
+    "mean_best_iter": 126
+  },
+  {
+    "model": "ablation: + description text",
+    "qwk": 0.4177,
+    "acc": 0.377,
+    "longstay_auc": 0.7699,
+    "longstay_brier": 0.1632,
+    "mean_best_iter": 118
+  },
+  {
+    "model": "ablation: + paid Google NLP sentiment",
+    "qwk": 0.4185,
+    "acc": 0.3796,
+    "longstay_auc": 0.7697,
+    "longstay_brier": 0.1636,
+    "mean_best_iter": 110
+  }
+]

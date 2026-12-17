@@ -1,0 +1,69 @@
+// Demo pet catalogue: generated offline by tools/build_demo_pets.py from the Need Engine + appeal model.
+import { useEffect, useState } from 'react'
+
+export interface Pet {
+  id: string
+  name: string
+  type: 'dog' | 'cat'
+  ageMonths: number
+  gender: 'male' | 'female' | 'group'
+  quantity: number
+  breed: string
+  state: string
+  photo: string | null
+  description: string
+  /** Need Engine class probabilities for AdoptionSpeed 0..4 */
+  proba: number[]
+  /** P(not adopted within 100 days) */
+  longStay: number
+  /** appeal percentile among demo pets, 0..100 (null if no photo) */
+  appealPct: number | null
+  expectedDays: number
+  goalRm: number
+  goalItems: [string, number][]
+}
+
+let cache: Promise<Pet[]> | null = null
+export function loadPets(): Promise<Pet[]> {
+  return (cache ??= fetch('/demo/pets.json').then((r) => {
+    if (!r.ok) throw new Error(`pets.json ${r.status}`)
+    return r.json() as Promise<Pet[]>
+  }))
+}
+
+export function usePets() {
+  const [pets, setPets] = useState<Pet[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => { loadPets().then(setPets, (e) => setError(String(e))) }, [])
+  return { pets, error }
+}
+
+export interface PetFunding { petId: string; raisedRm: number; gifts: number }
+export interface Ledger {
+  donatedRm: number; matchedRm: number; platformTipsRm: number; settledToSheltersRm: number; gifts: number
+  monthlySponsors: number; sponsorshipRenewals: number; sponsorshipRollovers: number
+  verifiedVisits: number; botVisitsBlocked: number; missionBountiesRm: number
+  studioUnlocks: number; studioToPetsRm: number; studioToPlatformRm: number
+  pools: { brand: string; budgetRm: number; spentRm: number; bountyRm: number; simulated: boolean }[]
+  byPet: PetFunding[]
+  adoptedPetIds: string[]
+}
+
+export function useLedger(refresh = 0) {
+  const [ledger, setLedger] = useState<Ledger | null>(null)
+  useEffect(() => {
+    fetch('/api/ledger').then((r) => (r.ok ? r.json() : null)).then(setLedger, () => setLedger(null))
+  }, [refresh])
+  return ledger
+}
+
+export const ageLabel = (m: number) =>
+  m < 12 ? `${m} month${m === 1 ? '' : 's'}` : `${Math.floor(m / 12)} yr${m >= 24 ? 's' : ''}${m % 12 ? ` ${m % 12} mo` : ''}`
+
+/** Plain-language band for P(not adopted within 100 days). 0.3 sits just above the 28% base rate (more at risk
+ *  than a typical listing); 0.5 means a long wait is more likely than not. */
+export function riskBand(p: number): { label: string; tone: string } {
+  if (p >= 0.5) return { label: 'High risk of a long wait', tone: 'bg-red-100 text-red-800' }
+  if (p >= 0.3) return { label: 'Likely to wait a while', tone: 'bg-amber-100 text-amber-800' }
+  return { label: 'Likely adopted soon', tone: 'bg-emerald-100 text-emerald-800' }
+}

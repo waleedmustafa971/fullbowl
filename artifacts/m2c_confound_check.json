@@ -1,0 +1,72 @@
+{
+ "spearman_appeal_age": -0.0885,
+ "within_stratum": [
+  {
+   "type": "cat",
+   "age": "<=3mo",
+   "n": 3571,
+   "rho_speed": -0.206,
+   "longstay_Q1": 0.222,
+   "longstay_Q5": 0.097
+  },
+  {
+   "type": "cat",
+   "age": "4-12mo",
+   "n": 2304,
+   "rho_speed": -0.245,
+   "longstay_Q1": 0.477,
+   "longstay_Q5": 0.191
+  },
+  {
+   "type": "cat",
+   "age": "13-36mo",
+   "n": 658,
+   "rho_speed": -0.338,
+   "longstay_Q1": 0.621,
+   "longstay_Q5": 0.22
+  },
+  {
+   "type": "dog",
+   "age": "<=3mo",
+   "n": 4229,
+   "rho_speed": -0.255,
+   "longstay_Q1": 0.326,
+   "longstay_Q5": 0.09
+  },
+  {
+   "type": "dog",
+   "age": "4-12mo",
+   "n": 1868,
+   "rho_speed": -0.296,
+   "longstay_Q1": 0.559,
+   "longstay_Q5": 0.182
+  },
+  {
+   "type": "dog",
+   "age": "13-36mo",
+   "n": 1103,
+   "rho_speed": -0.468,
+   "longstay_Q1": 0.683,
+   "longstay_Q5": 0.131
+  },
+  {
+   "type": "dog",
+   "age": ">36mo",
+   "n": 738,
+   "rho_speed": -0.38,
+   "longstay_Q1": 0.615,
+   "longstay_Q5": 0.122
+  }
+ ],
+ "auc_type_age_photos": 0.6658,
+ "auc_plus_appeal": 0.7252,
+ "within_rescuer": {
+  "n_pets": 5078,
+  "n_rescuers": 190,
+  "rho": -0.2233,
+  "ci95": [
+   -0.2596,
+   -0.1847
+  ]
+ }
+}

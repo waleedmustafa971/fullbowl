@@ -1,0 +1,27 @@
+{
+  "currency": "RM",
+  "version": "2026-12-16",
+  "note": "Single source of truth for care-cost goals. Read by src/fullbowl/care_cost.py and web/src/lib/careCost.ts. Every number is an assumption with a source; ranges are used in the writeup's sensitivity table.",
+  "food_per_day": {
+    "dog": { "value": 5.0, "range": [3.0, 7.0], "source": "iMoney Malaysia pet expense guide: food+litter RM50-200/month per pet" },
+    "cat": { "value": 3.0, "range": [1.7, 5.0], "source": "iMoney Malaysia pet expense guide: food+litter RM50-200/month per pet" }
+  },
+  "vaccination_course": { "value": 140, "range": [80, 200], "source": "iMoney: RM40-100 per shot; 2-shot core course assumed" },
+  "vaccination_booster": { "value": 70, "range": [40, 100], "source": "iMoney: RM40-100 per shot; used when status is 'not sure'" },
+  "deworming": { "value": 20, "range": [10, 40], "source": "Assumption: one deworming dose at a general vet clinic" },
+  "sterilisation": {
+    "dog_male": { "value": 310, "source": "TNRM sponsorship rates (SAYS, Trap-Neuter-Release Malaysia)" },
+    "dog_female": { "value": 355, "source": "TNRM sponsorship rates (SAYS)" },
+    "cat_male": { "value": 215, "source": "TNRM sponsorship rates (SAYS)" },
+    "cat_female": { "value": 255, "source": "TNRM sponsorship rates (SAYS)" }
+  },
+  "health_treatment": {
+    "minor_injury": { "value": 150, "range": [80, 300], "source": "Assumption: one consultation + medication" },
+    "serious_injury": { "value": 600, "range": [300, 1500], "source": "Assumption: treatment of a serious condition; shown to rescuers as editable" }
+  },
+  "stay_days_by_class": {
+    "values": [0.5, 4, 19, 60, 150],
+    "labels": ["same day", "1-7 days", "8-30 days", "31-90 days", "not adopted after 100 days"],
+    "note": "Class midpoints; class 4 is right-censored at 100 days, 150 is an assumption (sensitivity 120-240)."
+  }
+}

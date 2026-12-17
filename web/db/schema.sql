@@ -1,0 +1,158 @@
+-- FullBowl ledger (Neon Postgres). Idempotent: safe to run repeatedly.
+-- Money is stored in sen (integer, 1 RM = 100 sen) to avoid float rounding.
+
+CREATE TABLE IF NOT EXISTS donations (
+  id              BIGSERIAL PRIMARY KEY,
+  pet_id          TEXT        NOT NULL,
+  mode            TEXT        NOT NULL CHECK (mode IN ('once', 'monthly')),
+  amount_sen      INTEGER     NOT NULL CHECK (amount_sen > 0),
+  tip_sen         INTEGER     NOT NULL DEFAULT 0 CHECK (tip_sen >= 0),   -- optional tip to PetFinder.my
+  match_sen       INTEGER     NOT NULL DEFAULT 0 CHECK (match_sen >= 0), -- brand Match Pool contribution
+  match_pool_id   BIGINT,
+  stripe_session  TEXT        UNIQUE NOT NULL,                          -- idempotency key
+  status          TEXT        NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'expired')),
+  ask_arm         TEXT,                                                 -- which suggested-amount arm was shown (M4 bandit)
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  paid_at         TIMESTAMPTZ,
+  settle_after    TIMESTAMPTZ                                           -- 7-day hold before payout (fraud clawback window)
+);
+CREATE INDEX IF NOT EXISTS donations_pet ON donations (pet_id, status);
+-- 'studio' = Pawtrait Studio pay-what-you-want unlock: amount_sen goes to the featured pet, tip_sen to PetFinder.my
+ALTER TABLE donations DROP CONSTRAINT IF EXISTS donations_mode_check;
+ALTER TABLE donations ADD CONSTRAINT donations_mode_check CHECK (mode IN ('once', 'monthly', 'studio'));
+
+CREATE TABLE IF NOT EXISTS match_pools (
+  id              BIGSERIAL PRIMARY KEY,
+  brand           TEXT        NOT NULL,
+  budget_sen      INTEGER     NOT NULL,
+  spent_sen       INTEGER     NOT NULL DEFAULT 0,
+  match_ratio     NUMERIC     NOT NULL DEFAULT 1.0,   -- 1:1 (Karlan & List: higher ratios add nothing)
+  per_gift_cap_sen INTEGER    NOT NULL DEFAULT 5000,  -- max match per gift (RM 50)
+  bounty_sen      INTEGER     NOT NULL DEFAULT 20,    -- RM 0.20 per verified mission visit
+  platform_fee_bp INTEGER     NOT NULL DEFAULT 1000,  -- 10% of pool to PetFinder.my (basis points)
+  active          BOOLEAN     NOT NULL DEFAULT true,
+  simulated       BOOLEAN     NOT NULL DEFAULT true,  -- brand funding is simulated in the demo
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (spent_sen <= budget_sen)
+);
+
+-- Mission share cards and verified visits (Community Engagement)
+CREATE TABLE IF NOT EXISTS share_cards (
+  id              TEXT        PRIMARY KEY,           -- short random id in the share link
+  pet_id          TEXT        NOT NULL,
+  sharer_hash     TEXT        NOT NULL,              -- salted hash of sharer's anonymous id
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS visits (
+  id              BIGSERIAL PRIMARY KEY,
+  card_id         TEXT        NOT NULL REFERENCES share_cards(id),
+  visitor_hash    TEXT        NOT NULL,              -- salted hash(ip /24 + user agent); raw IP never stored
+  bot_score       REAL,
+  verdict         TEXT        NOT NULL CHECK (verdict IN ('credited', 'bot', 'duplicate', 'cap', 'self', 'pending')),
+  credited_sen    INTEGER     NOT NULL DEFAULT 0,
+  pool_id         BIGINT,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (card_id, visitor_hash)
+);
+
+-- Visit verification (api/v.ts serves the landing page and issues the token; api/visit.ts decides):
+-- token = one-time id embedded in the landing page, only a script running in the page sends it back.
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS token TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS visits_token ON visits (token);
+-- reason = why the verdict was reached (ok, too_fast, model, token_relay, self, daily_cap, ...);
+-- features = the session features the bot model scored (audit trail); settle_after = 7-day hold, like gifts.
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS decided_at TIMESTAMPTZ;
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS reason TEXT;
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS features JSONB;
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS settle_after TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS visits_visitor ON visits (visitor_hash, created_at);
+
+-- Per-session request log: the Abuse Shield recomputes its session features from this table
+CREATE TABLE IF NOT EXISTS request_log (
+  id              BIGSERIAL PRIMARY KEY,
+  session_hash    TEXT        NOT NULL,
+  path            TEXT        NOT NULL,
+  method          TEXT        NOT NULL,
+  status          INTEGER     NOT NULL,
+  kind            TEXT        NOT NULL,              -- html | image | css | js | api | other
+  bytes           INTEGER     NOT NULL DEFAULT 0,
+  has_referer     BOOLEAN     NOT NULL DEFAULT false,
+  ts              TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS request_log_session ON request_log (session_hash, ts);
+
+-- Ask-amount bandit state (M4): Beta posteriors per arm, updated on paid/abandoned checkouts
+CREATE TABLE IF NOT EXISTS ask_arms (
+  arm             TEXT        PRIMARY KEY,
+  alpha           REAL        NOT NULL DEFAULT 1,
+  beta            REAL        NOT NULL DEFAULT 1,
+  revenue_sen     BIGINT      NOT NULL DEFAULT 0
+);
+
+-- M4 v2: Thompson sampling needs impressions, not just successes (api/_lib/askBandit.ts). Conversions are
+-- migrated from the old success count (alpha - 1); the old alpha/beta columns are then dropped.
+ALTER TABLE ask_arms ADD COLUMN IF NOT EXISTS impressions BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE ask_arms ADD COLUMN IF NOT EXISTS conversions BIGINT NOT NULL DEFAULT 0;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'ask_arms' AND column_name = 'alpha') THEN
+    UPDATE ask_arms SET conversions = GREATEST(conversions, alpha::bigint - 1);
+    UPDATE ask_arms SET impressions = GREATEST(impressions, conversions);
+    ALTER TABLE ask_arms DROP COLUMN alpha;
+    ALTER TABLE ask_arms DROP COLUMN beta;
+  END IF;
+END $$;
+-- One arm per visitor and pet: a reload shows the same amounts and is not a new impression.
+CREATE TABLE IF NOT EXISTS ask_impressions (
+  visitor_hash    TEXT        NOT NULL,
+  pet_id          TEXT        NOT NULL,
+  arm             TEXT        NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (visitor_hash, pet_id)
+);
+
+-- Demo seed: one simulated brand pool so judges can see matching + bounties work
+INSERT INTO match_pools (brand, budget_sen, match_ratio, bounty_sen, simulated)
+SELECT 'Demo Pet Food Co. (simulated sponsor)', 500000, 1.0, 20, true
+WHERE NOT EXISTS (SELECT 1 FROM match_pools);
+
+-- Server-side pet catalogue (seeded from the demo catalogue by db/seed_pets.mjs). The API trusts only this
+-- table for pet existence, names and goals, never values sent by the browser.
+CREATE TABLE IF NOT EXISTS pets (
+  id              TEXT        PRIMARY KEY,
+  name            TEXT        NOT NULL,
+  long_stay       REAL        NOT NULL,                 -- Need Engine P(not adopted within 100 days)
+  goal_sen        INTEGER     NOT NULL CHECK (goal_sen > 0),
+  adopted_at      TIMESTAMPTZ
+);
+-- Only pets in the current demo catalogue are listed: checkout and rollovers never use an unlisted pet.
+ALTER TABLE pets ADD COLUMN IF NOT EXISTS listed BOOLEAN NOT NULL DEFAULT true;
+
+-- Monthly sponsorships: follow the pet, and roll over to the next most overlooked pet on adoption.
+CREATE TABLE IF NOT EXISTS sponsorships (
+  subscription_id TEXT        PRIMARY KEY,              -- Stripe subscription id
+  pet_id          TEXT        NOT NULL REFERENCES pets(id),
+  first_pet_id    TEXT        NOT NULL REFERENCES pets(id),
+  amount_sen      INTEGER     NOT NULL,
+  tip_sen         INTEGER     NOT NULL DEFAULT 0,
+  status          TEXT        NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'cancelled')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS sponsorships_pet ON sponsorships (pet_id, status);
+
+CREATE TABLE IF NOT EXISTS sponsorship_events (
+  id              BIGSERIAL PRIMARY KEY,
+  subscription_id TEXT        NOT NULL REFERENCES sponsorships(subscription_id),
+  kind            TEXT        NOT NULL CHECK (kind IN ('started', 'renewed', 'rolled_over', 'cancelled')),
+  from_pet_id     TEXT,
+  to_pet_id       TEXT,
+  ref             TEXT,                                 -- Stripe invoice / session id
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Webhook idempotency: each Stripe event is processed at most once.
+CREATE TABLE IF NOT EXISTS stripe_events (
+  id              TEXT        PRIMARY KEY,
+  type            TEXT        NOT NULL,
+  received_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);

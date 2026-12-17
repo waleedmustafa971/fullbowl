@@ -1,0 +1,112 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import DonateBox from '../components/DonateBox'
+import ProgressBar from '../components/ProgressBar'
+import { ageLabel, riskBand, useLedger, usePets } from '../lib/pets'
+import { rm } from '../lib/money'
+
+const SPEED = ['Same day', '1–7 days', '8–30 days', '31–90 days', '100+ days']
+
+export default function PetPage() {
+  const { id } = useParams()
+  const [params] = useSearchParams()
+  const { pets, error } = usePets()
+  const ledger = useLedger()
+  const [raised, setRaised] = useState(0)
+  const [sponsors, setSponsors] = useState(0)
+  const [adoptedAt, setAdoptedAt] = useState<string | null>(null)
+  useEffect(() => {
+    if (!id) return
+    fetch(`/api/ledger?pet=${encodeURIComponent(id)}`).then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j) { setRaised(j.raisedRm); setSponsors(j.monthlySponsors); setAdoptedAt(j.adoptedAt) } }, () => {})
+  }, [id])
+
+  if (error) return <p className="text-red-700">{error}</p>
+  if (!pets) return <p className="text-ink/60">Loading…</p>
+  const pet = pets.find((p) => p.id === id)
+  if (!pet) return <p>Pet not found. <Link className="underline" to="/">Back to the feed</Link></p>
+  const risk = riskBand(pet.longStay)
+  const gone = new Set(ledger?.adoptedPetIds ?? [])
+  const next = pets.filter((p) => p.id !== pet.id && !gone.has(p.id)).sort((a, b) => b.longStay - a.longStay)[0]
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+      <article>
+        {params.get('cancelled') && (
+          <p className="mb-4 rounded-lg bg-bowl-100 px-4 py-2 text-sm">Checkout cancelled. Nothing was charged.</p>
+        )}
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div className="aspect-square overflow-hidden rounded-2xl bg-bowl-100">
+            {pet.photo && <img src={pet.photo} alt={`Photo of ${pet.name}`} className="h-full w-full object-cover" />}
+          </div>
+          <div>
+            <h1 className="text-3xl font-bold">{pet.name}</h1>
+            <p className="mt-1 text-ink/70">
+              {pet.quantity > 1 ? `${pet.quantity} ${pet.type}s` : `${pet.gender} ${pet.type}`} · {ageLabel(pet.ageMonths)} · {pet.breed} · {pet.state}
+            </p>
+            {adoptedAt
+              ? <span className="mt-3 inline-block rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-800">Adopted!</span>
+              : <span className={`mt-3 inline-block rounded-full px-3 py-1 text-sm font-medium ${risk.tone}`}>{risk.label}</span>}
+            <div className="mt-5">
+              <ProgressBar value={raised} max={pet.goalRm} />
+              <p className="mt-1 text-sm"><strong>{rm(raised)}</strong> raised of {rm(pet.goalRm)}
+                {sponsors > 0 && <> · {sponsors} monthly sponsor{sponsors === 1 ? '' : 's'}</>}</p>
+            </div>
+          </div>
+        </div>
+
+        <section className="mt-8 rounded-2xl bg-white p-5 ring-1 ring-bowl-100">
+          <h2 className="font-semibold">Why {pet.name} needs help now</h2>
+          <p className="mt-1 text-sm text-ink/70">
+            Our adoption model, trained on 14,993 past PetFinder.my listings and checked on rescuers it never saw,
+            predicts how long {pet.name} will wait:
+          </p>
+          <div className="mt-3 space-y-1.5">
+            {pet.proba.map((p, i) => (
+              <div key={i} className="flex items-center gap-3 text-sm">
+                <span className="w-24 shrink-0 text-ink/70">{SPEED[i]}</span>
+                <div className="h-3 flex-1 rounded bg-bowl-50">
+                  <div className={`h-3 rounded ${i === 4 ? 'bg-red-400' : 'bg-bowl-400'}`} style={{ width: `${p * 100}%` }} />
+                </div>
+                <span className="w-10 text-right tabular-nums">{Math.round(p * 100)}%</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-bowl-100">
+          <h2 className="font-semibold">Where the RM {pet.goalRm} goes</h2>
+          <table className="mt-2 w-full text-sm">
+            <tbody>
+              {pet.goalItems.map(([label, cost]) => (
+                <tr key={label} className="border-b border-bowl-50 last:border-0">
+                  <td className="py-1.5">{label}</td><td className="py-1.5 text-right tabular-nums">{rm(cost)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-ink/50">
+            Food covers the expected stay of {Math.round(pet.expectedDays)} days. Prices are Malaysian averages (sources on the
+            “How the models work” page).
+          </p>
+        </section>
+
+        {pet.description && (
+          <section className="mt-6">
+            <h2 className="font-semibold">From the rescuer</h2>
+            <p className="mt-1 whitespace-pre-line text-sm text-ink/80">{pet.description}</p>
+          </section>
+        )}
+      </article>
+      <aside className="lg:sticky lg:top-6 lg:self-start">
+        {adoptedAt ? (
+          <div className="rounded-2xl bg-white p-5 ring-1 ring-bowl-100">
+            <h2 className="text-lg font-semibold">{pet.name} has found a home</h2>
+            <p className="mt-1 text-sm text-ink/70">Thank you to everyone who helped. Monthly sponsors have moved to the next most overlooked pet.</p>
+            {next && <Link to={`/pet/${next.id}`} className="mt-4 block rounded-xl bg-bowl-600 py-3 text-center font-semibold text-white">Help {next.name} next</Link>}
+          </div>
+        ) : <DonateBox pet={pet} remainingRm={Math.max(0, pet.goalRm - raised)} />}
+      </aside>
+    </div>
+  )
+}

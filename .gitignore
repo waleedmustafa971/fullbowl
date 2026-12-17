@@ -1,0 +1,29 @@
+# Competition data must never be redistributed (Kaggle rules B.4.b)
+data/
+*.csv
+*.jpg
+*.jpeg
+*.png
+!web/public/**/*.png
+!docs/**/*.png
+# secrets
+.env
+.env.*
+kaggle.json
+# python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+# node
+node_modules/
+dist/
+.vercel/
+
+# local disk-cleanup records (personal paths)
+.cleanup_*
+web/public/demo/
+*.onnx
+
+# private strategy notes: never published
+docs/WINNING_PLAN.md

@@ -1,0 +1,100 @@
+{
+ "version": 2,
+ "match": {
+  "labelled_sessions": 67352,
+  "rebuilt_sessions": 75050,
+  "matched": 60862,
+  "match_rate_of_labelled": 0.9036,
+  "robot_share_labelled": 0.2004,
+  "robot_share_matched": 0.162,
+  "api_only_sessions_dropped": 132,
+  "api_only_robot_share": 0.6818
+ },
+ "n_sessions": 60730,
+ "robot_share": 0.1609,
+ "n_ips": 25812,
+ "features": [
+  "n_requests",
+  "duration_s",
+  "gap_mean_s",
+  "gap_std_s",
+  "max_in_10s",
+  "html_per_min",
+  "share_html",
+  "share_image",
+  "share_css",
+  "share_js",
+  "share_other",
+  "assets_per_html",
+  "share_2xx",
+  "share_3xx",
+  "share_4xx",
+  "share_5xx",
+  "share_get",
+  "share_post",
+  "share_head",
+  "share_other_method",
+  "share_repeated"
+ ],
+ "cv": {
+  "all": {
+   "n": 60730,
+   "robot_share": 0.1609,
+   "gbm_pr_auc": 0.8783,
+   "gbm_roc_auc": 0.9735,
+   "gbm_recall_at_1pct_fpr": 0.5716,
+   "rule_pr_auc": 0.2136,
+   "rule_recall_at_1pct_fpr": 0.0214
+  },
+  "ge5_requests": {
+   "n": 43493,
+   "robot_share": 0.056,
+   "gbm_pr_auc": 0.9788,
+   "gbm_roc_auc": 0.9967,
+   "gbm_recall_at_1pct_fpr": 0.9659,
+   "rule_pr_auc": 0.0452,
+   "rule_recall_at_1pct_fpr": 0.0057
+  },
+  "landing_like_3_to_30": {
+   "n": 22465,
+   "robot_share": 0.1037,
+   "gbm_pr_auc": 0.9315,
+   "gbm_roc_auc": 0.9888,
+   "gbm_recall_at_1pct_fpr": 0.7935,
+   "rule_pr_auc": 0.0977,
+   "rule_recall_at_1pct_fpr": 0.0039
+  }
+ },
+ "deployed_threshold": {
+  "threshold": 0.630157,
+  "human_fpr": 0.011,
+  "robot_recall": 0.5885
+ },
+ "audit": {
+  "top_single_feature_auc": {
+   "assets_per_html": 0.8946,
+   "max_in_10s": 0.8912,
+   "n_requests": 0.8012,
+   "share_css": 0.7692,
+   "share_image": 0.7527
+  },
+  "shallow_trees": {
+   "depth1": {
+    "pr_auc": 0.4599
+   },
+   "depth2": {
+    "pr_auc": 0.6116
+   },
+   "depth3": {
+    "pr_auc": 0.6634
+   }
+  },
+  "gain_share_top5": {
+   "assets_per_html": 0.426,
+   "max_in_10s": 0.103,
+   "gap_mean_s": 0.096,
+   "html_per_min": 0.07,
+   "share_other": 0.064
+  }
+ }
+}

@@ -1,0 +1,38 @@
+{
+  "n_with_photo": 14652,
+  "spearman_appeal_vs_speed": -0.2458,
+  "spearman_dogs": -0.3337,
+  "spearman_cats": -0.2658,
+  "quintiles": [
+    {
+      "q": "Q1 low",
+      "n": 2931,
+      "share_not_adopted_100d": 0.42,
+      "mean_speed": 2.9045
+    },
+    {
+      "q": "Q2",
+      "n": 2930,
+      "share_not_adopted_100d": 0.3297,
+      "mean_speed": 2.6614
+    },
+    {
+      "q": "Q3",
+      "n": 2930,
+      "share_not_adopted_100d": 0.2778,
+      "mean_speed": 2.5382
+    },
+    {
+      "q": "Q4",
+      "n": 2930,
+      "share_not_adopted_100d": 0.2,
+      "mean_speed": 2.3235
+    },
+    {
+      "q": "Q5 high",
+      "n": 2931,
+      "share_not_adopted_100d": 0.132,
+      "mean_speed": 2.0856
+    }
+  ]
+}

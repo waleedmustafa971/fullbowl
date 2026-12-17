@@ -1,0 +1,30 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/v/:id/s.css",
+      "destination": "/api/v?id=:id&a=css"
+    },
+    {
+      "source": "/v/:id/a.js",
+      "destination": "/api/v?id=:id&a=js"
+    },
+    {
+      "source": "/v/:id/photo.jpg",
+      "destination": "/api/v?id=:id&a=img"
+    },
+    {
+      "source": "/v/:id",
+      "destination": "/api/v?id=:id"
+    },
+    {
+      "source": "/((?!api/|assets/|models/|demo/)[^.]*)",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/v.ts": {
+      "includeFiles": "public/demo/pets/**"
+    }
+  }
+}

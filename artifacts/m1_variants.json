@@ -1,0 +1,152 @@
+[
+ {
+  "model":"tabular | seed 42",
+  "qwk":0.3466,
+  "acc":0.3596,
+  "longstay_auc":0.7445,
+  "longstay_brier":0.1703,
+  "mean_best_iter":101,
+  "variant":"tabular",
+  "seed":42
+ },
+ {
+  "model":"tab + photo + appeal (no text) | seed 42",
+  "qwk":0.409,
+  "acc":0.3772,
+  "longstay_auc":0.7695,
+  "longstay_brier":0.1632,
+  "mean_best_iter":126,
+  "variant":"tab + photo + appeal (no text)",
+  "seed":42
+ },
+ {
+  "model":"tab + text + photo + appeal | seed 42",
+  "qwk":0.4177,
+  "acc":0.377,
+  "longstay_auc":0.7699,
+  "longstay_brier":0.1632,
+  "mean_best_iter":118,
+  "variant":"tab + text + photo + appeal",
+  "seed":42
+ },
+ {
+  "model":"+ rescuer listing count (rejected) | seed 42",
+  "qwk":0.4319,
+  "acc":0.385,
+  "longstay_auc":0.792,
+  "longstay_brier":0.1573,
+  "mean_best_iter":104,
+  "variant":"+ rescuer listing count (rejected)",
+  "seed":42
+ },
+ {
+  "model":"+ paid Google sentiment (ablation) | seed 42",
+  "qwk":0.4185,
+  "acc":0.3796,
+  "longstay_auc":0.7697,
+  "longstay_brier":0.1636,
+  "mean_best_iter":110,
+  "variant":"+ paid Google sentiment (ablation)",
+  "seed":42
+ },
+ {
+  "model":"tabular | seed 7",
+  "qwk":0.3772,
+  "acc":0.3632,
+  "longstay_auc":0.7452,
+  "longstay_brier":0.17,
+  "mean_best_iter":100,
+  "variant":"tabular",
+  "seed":7
+ },
+ {
+  "model":"tab + photo + appeal (no text) | seed 7",
+  "qwk":0.4176,
+  "acc":0.377,
+  "longstay_auc":0.7714,
+  "longstay_brier":0.1626,
+  "mean_best_iter":107,
+  "variant":"tab + photo + appeal (no text)",
+  "seed":7
+ },
+ {
+  "model":"tab + text + photo + appeal | seed 7",
+  "qwk":0.4244,
+  "acc":0.3809,
+  "longstay_auc":0.7735,
+  "longstay_brier":0.162,
+  "mean_best_iter":120,
+  "variant":"tab + text + photo + appeal",
+  "seed":7
+ },
+ {
+  "model":"+ rescuer listing count (rejected) | seed 7",
+  "qwk":0.4344,
+  "acc":0.3852,
+  "longstay_auc":0.7909,
+  "longstay_brier":0.1572,
+  "mean_best_iter":125,
+  "variant":"+ rescuer listing count (rejected)",
+  "seed":7
+ },
+ {
+  "model":"+ paid Google sentiment (ablation) | seed 7",
+  "qwk":0.4262,
+  "acc":0.3814,
+  "longstay_auc":0.772,
+  "longstay_brier":0.1629,
+  "mean_best_iter":110,
+  "variant":"+ paid Google sentiment (ablation)",
+  "seed":7
+ },
+ {
+  "model":"tabular | seed 2027",
+  "qwk":0.3603,
+  "acc":0.3607,
+  "longstay_auc":0.7482,
+  "longstay_brier":0.1697,
+  "mean_best_iter":97,
+  "variant":"tabular",
+  "seed":2027
+ },
+ {
+  "model":"tab + photo + appeal (no text) | seed 2027",
+  "qwk":0.4238,
+  "acc":0.3853,
+  "longstay_auc":0.7731,
+  "longstay_brier":0.1629,
+  "mean_best_iter":95,
+  "variant":"tab + photo + appeal (no text)",
+  "seed":2027
+ },
+ {
+  "model":"tab + text + photo + appeal | seed 2027",
+  "qwk":0.4224,
+  "acc":0.3795,
+  "longstay_auc":0.7732,
+  "longstay_brier":0.1628,
+  "mean_best_iter":96,
+  "variant":"tab + text + photo + appeal",
+  "seed":2027
+ },
+ {
+  "model":"+ rescuer listing count (rejected) | seed 2027",
+  "qwk":0.4349,
+  "acc":0.3835,
+  "longstay_auc":0.7941,
+  "longstay_brier":0.1572,
+  "mean_best_iter":94,
+  "variant":"+ rescuer listing count (rejected)",
+  "seed":2027
+ },
+ {
+  "model":"+ paid Google sentiment (ablation) | seed 2027",
+  "qwk":0.422,
+  "acc":0.3776,
+  "longstay_auc":0.7738,
+  "longstay_brier":0.1628,
+  "mean_best_iter":101,
+  "variant":"+ paid Google sentiment (ablation)",
+  "seed":2027
+ }
+]

@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bowl-50: #fff8ef;
+  --color-bowl-100: #feeed6;
+  --color-bowl-200: #fcd9a8;
+  --color-bowl-400: #f6a54a;
+  --color-bowl-500: #ef8a1f;
+  --color-bowl-600: #d46d10;
+  --color-bowl-700: #a9510f;
+  --color-ink: #2a2118;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body { @apply bg-bowl-50 text-ink antialiased; }

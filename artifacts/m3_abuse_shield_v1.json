@@ -1,0 +1,73 @@
+{
+ "n_sessions": 67352,
+ "robot_share": 0.2004,
+ "n_features": 27,
+ "n_features_robust": 26,
+ "forgeable_dropped": [
+  "SF_REFERRER"
+ ],
+ "cv": {
+  "all": {
+   "n": 67352,
+   "robot_share": 0.2,
+   "gbm_pr_auc": 0.9583,
+   "gbm_roc_auc": 0.9882,
+   "gbm_recall_at_1pct_fpr": 0.7606,
+   "rule_pr_auc": 0.3242,
+   "rule_recall_at_1pct_fpr": 0.0143,
+   "prior_pr_auc": 0.2004
+  },
+  "hard_ge5_requests": {
+   "n": 44785,
+   "robot_share": 0.055,
+   "gbm_pr_auc": 0.9878,
+   "gbm_roc_auc": 0.9966,
+   "gbm_recall_at_1pct_fpr": 0.983,
+   "rule_pr_auc": 0.0536,
+   "rule_recall_at_1pct_fpr": 0.002,
+   "prior_pr_auc": 0.0552
+  }
+ },
+ "audit": {
+  "top_single_feature_auc": {
+   "SF_REFERRER": 0.89,
+   "NUMBER_OF_REQUESTS": 0.8297,
+   "WIDTH": 0.8229,
+   "SF_FILETYPE": 0.807,
+   "DATA": 0.8055
+  },
+  "shallow_trees": {
+   "depth1": {
+    "pr_auc": 0.5636,
+    "pr_auc_hard": 0.7094
+   },
+   "depth2": {
+    "pr_auc": 0.6797,
+    "pr_auc_hard": 0.8451
+   },
+   "depth3": {
+    "pr_auc": 0.7842,
+    "pr_auc_hard": 0.9174
+   }
+  },
+  "gain_share_top5": {
+   "SF_REFERRER": 0.629,
+   "DATA": 0.098,
+   "DEPTH": 0.041,
+   "TOTAL_DURATION": 0.036,
+   "TOTAL_HTML": 0.026
+  }
+ },
+ "robust_deployed": {
+  "all": {
+   "pr_auc": 0.951,
+   "roc_auc": 0.9861,
+   "recall_at_1pct_fpr": 0.734
+  },
+  "hard_ge5_requests": {
+   "pr_auc": 0.9838,
+   "roc_auc": 0.9961,
+   "recall_at_1pct_fpr": 0.9725
+  }
+ }
+}

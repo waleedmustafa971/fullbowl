@@ -1,0 +1,176 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import ProgressBar from '../components/ProgressBar'
+import { careGoal, type CareCosts } from '../lib/careCost'
+import { embedPhoto, loadModels, needProba, scorePhoto, type Listing, type Models, type PhotoScores } from '../lib/models'
+import { riskBand } from '../lib/pets'
+
+interface Labels { breeds: { dog: [number, string][]; cat: [number, string][] }; colors: [number, string][]; states: [number, string][] }
+const SPEED = ['Same day', '1–7 days', '8–30 days', '31–90 days', '100+ days']
+
+const START: Listing = {
+  Type: 1, Age: 24, Breed1: 307, Breed2: 0, Gender: 2, Color1: 2, Color2: 7, Color3: 0, MaturitySize: 2, FurLength: 1,
+  Vaccinated: 2, Dewormed: 2, Sterilized: 2, Health: 1, Quantity: 1, Fee: 0, State: 41326, VideoAmt: 0, PhotoAmt: 1,
+  Name: 'Coco', Description: 'Friendly girl rescued from a construction site. Good with kids, loves walks.',
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="block text-sm"><span className="text-ink/70">{label}</span><div className="mt-1">{children}</div></label>
+}
+const input = 'w-full rounded-lg bg-white px-3 py-2 ring-1 ring-bowl-200 focus:ring-bowl-500 focus:outline-none'
+
+export default function ListPet() {
+  const [l, setL] = useState<Listing>(START)
+  const [models, setModels] = useState<Models | null>(null)
+  const [costs, setCosts] = useState<CareCosts | null>(null)
+  const [labels, setLabels] = useState<Labels | null>(null)
+  const [status, setStatus] = useState('')
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [photo, setPhoto] = useState<PhotoScores | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    fetch('/models/care_costs.json').then((r) => r.json()).then(setCosts)
+    fetch('/models/labels.json').then((r) => r.json()).then(setLabels)
+    loadModels(setStatus).then((m) => { setModels(m); setStatus('') }, (e) => setStatus(`Could not load models: ${e}`))
+  }, [])
+
+  const set = <K extends keyof Listing>(k: K) => (v: Listing[K]) => setL((p) => ({ ...p, [k]: v }))
+  const num = (k: keyof Listing) => (e: { target: { value: string } }) => set(k)(Number(e.target.value) as never)
+
+  async function onPhoto(file: File | undefined) {
+    if (!file || !models) return
+    setBusy(true)
+    if (photoUrl) URL.revokeObjectURL(photoUrl)
+    setPhotoUrl(URL.createObjectURL(file))
+    try {
+      const t0 = performance.now()
+      const s = scorePhoto(models, await embedPhoto(models, file))
+      setPhoto(s); setStatus(`Photo scored on your device in ${Math.round(performance.now() - t0)} ms. It was not uploaded.`)
+    } catch (e) { setStatus(`Could not read that image: ${e}`) } finally { setBusy(false) }
+  }
+
+  const result = useMemo(() => {
+    if (!models || !costs) return null
+    const proba = needProba(models, l, photo)
+    const noPhoto = needProba(models, { ...l, PhotoAmt: 0 }, null)
+    return { proba, goal: careGoal(l, proba, costs), noPhotoLong: noPhoto[4] }
+  }, [models, costs, l, photo])
+
+  const breeds = labels ? labels.breeds[l.Type === 1 ? 'dog' : 'cat'] : []
+  const opt = (pairs: [number, string][]) => pairs.map(([v, n]) => <option key={v} value={v}>{n}</option>)
+
+  return (
+    <section>
+      <h1 className="text-3xl font-bold">List a pet</h1>
+      <p className="mt-2 max-w-3xl text-ink/70">
+        Fill in the listing as a rescuer would. The adoption model runs <strong>in your browser</strong> and updates as you
+        type: how long this pet is likely to wait, and what that wait will cost. Photos are scored on your device and never uploaded.
+      </p>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_400px]">
+        <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
+          <div className="sm:col-span-2">
+            <Field label="Photo (first photo of the listing)">
+              <input type="file" accept="image/*" disabled={!models || busy} onChange={(e) => onPhoto(e.target.files?.[0])}
+                className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-bowl-600 file:px-4 file:py-2 file:text-white disabled:opacity-50" />
+            </Field>
+          </div>
+          <Field label="Name"><input className={input} value={l.Name} onChange={(e) => set('Name')(e.target.value)} /></Field>
+          <Field label="Species">
+            <select className={input} value={l.Type} onChange={(e) => setL((p) => ({ ...p, Type: Number(e.target.value), Breed1: 307, Breed2: 0 }))}>
+              <option value={1}>Dog</option><option value={2}>Cat</option>
+            </select>
+          </Field>
+          <Field label="Age (months)"><input className={input} type="number" min={0} max={255} value={l.Age} onChange={num('Age')} /></Field>
+          <Field label="Gender">
+            <select className={input} value={l.Gender} onChange={num('Gender')}>
+              <option value={1}>Male</option><option value={2}>Female</option><option value={3}>Group (mixed)</option>
+            </select>
+          </Field>
+          <Field label="Breed">
+            <select className={input} value={l.Breed1} onChange={num('Breed1')}>{opt(breeds)}</select>
+          </Field>
+          <Field label="Second breed">
+            <select className={input} value={l.Breed2} onChange={num('Breed2')}><option value={0}>None</option>{opt(breeds)}</select>
+          </Field>
+          <Field label="Main colour"><select className={input} value={l.Color1} onChange={num('Color1')}>{opt(labels?.colors ?? [])}</select></Field>
+          <Field label="Second colour">
+            <select className={input} value={l.Color2} onChange={num('Color2')}><option value={0}>None</option>{opt(labels?.colors ?? [])}</select>
+          </Field>
+          <Field label="Size when grown">
+            <select className={input} value={l.MaturitySize} onChange={num('MaturitySize')}>
+              <option value={1}>Small</option><option value={2}>Medium</option><option value={3}>Large</option><option value={4}>Extra large</option>
+            </select>
+          </Field>
+          <Field label="Fur length">
+            <select className={input} value={l.FurLength} onChange={num('FurLength')}>
+              <option value={1}>Short</option><option value={2}>Medium</option><option value={3}>Long</option>
+            </select>
+          </Field>
+          {(['Vaccinated', 'Dewormed', 'Sterilized'] as const).map((k) => (
+            <Field key={k} label={k}>
+              <select className={input} value={l[k]} onChange={num(k)}>
+                <option value={1}>Yes</option><option value={2}>No</option><option value={3}>Not sure</option>
+              </select>
+            </Field>
+          ))}
+          <Field label="Health">
+            <select className={input} value={l.Health} onChange={num('Health')}>
+              <option value={1}>Healthy</option><option value={2}>Minor injury</option><option value={3}>Serious injury</option>
+            </select>
+          </Field>
+          <Field label="State"><select className={input} value={l.State} onChange={num('State')}>{opt(labels?.states ?? [])}</select></Field>
+          <Field label="Adoption fee (RM)"><input className={input} type="number" min={0} value={l.Fee} onChange={num('Fee')} /></Field>
+          <Field label="Number of pets in this listing"><input className={input} type="number" min={1} max={20} value={l.Quantity} onChange={num('Quantity')} /></Field>
+          <Field label="Number of photos"><input className={input} type="number" min={0} max={30} value={l.PhotoAmt} onChange={num('PhotoAmt')} /></Field>
+          <div className="sm:col-span-2">
+            <Field label="Description">
+              <textarea className={`${input} h-28`} value={l.Description} onChange={(e) => set('Description')(e.target.value)} />
+            </Field>
+          </div>
+        </form>
+
+        <aside className="lg:sticky lg:top-6 lg:self-start">
+          <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-bowl-100">
+            {photoUrl && <img src={photoUrl} alt="Uploaded pet" className="mb-4 aspect-square w-full rounded-xl object-cover" />}
+            {status && <p className="mb-3 text-xs text-ink/60" aria-live="polite">{status}</p>}
+            {!result ? <p className="text-ink/60">Loading models…</p> : (() => {
+              const risk = riskBand(result.proba[4])
+              return (
+                <>
+                  <p className="text-sm text-ink/60">Chance of waiting more than 100 days</p>
+                  <p className="text-4xl font-bold tabular-nums">{Math.round(result.proba[4] * 100)}%</p>
+                  <span className={`mt-1 inline-block rounded-full px-3 py-0.5 text-sm ${risk.tone}`}>{risk.label}</span>
+                  <div className="mt-4 space-y-1">
+                    {result.proba.map((p, i) => (
+                      <div key={i} className="flex items-center gap-2 text-xs">
+                        <span className="w-20 text-ink/60">{SPEED[i]}</span>
+                        <div className="h-2 flex-1 rounded bg-bowl-50"><div className={`h-2 rounded ${i === 4 ? 'bg-red-400' : 'bg-bowl-400'}`} style={{ width: `${p * 100}%` }} /></div>
+                        <span className="w-8 text-right tabular-nums">{Math.round(p * 100)}%</span>
+                      </div>
+                    ))}
+                  </div>
+                  {photo ? (
+                    <div className="mt-4 rounded-xl bg-bowl-50 p-3 text-sm">
+                      <p>Photo appeal: higher than <strong>{photo.appealPct}%</strong> of past listings.</p>
+                      <div className="mt-1"><ProgressBar value={photo.appealPct} max={100} /></div>
+                      <p className="mt-1 text-xs text-ink/60">Model estimate with no photo: {Math.round(result.noPhotoLong * 100)}% long-wait chance.</p>
+                    </div>
+                  ) : <p className="mt-4 text-sm text-ink/60">Add a photo to include the photo models.</p>}
+                  <div className="mt-4 border-t border-bowl-100 pt-3">
+                    <p className="text-sm text-ink/60">Care goal for the expected {Math.round(result.goal.expectedDays)}-day stay</p>
+                    <p className="text-2xl font-bold">RM {result.goal.goal}</p>
+                    <ul className="mt-1 text-xs text-ink/70">
+                      <li>Food: RM {result.goal.food}</li>
+                      {result.goal.items.map(([n, v]) => <li key={n}>{n}: RM {v}</li>)}
+                    </ul>
+                  </div>
+                </>
+              )
+            })()}
+          </div>
+        </aside>
+      </div>
+    </section>
+  )
+}

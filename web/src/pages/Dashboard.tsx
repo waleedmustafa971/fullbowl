@@ -1,0 +1,86 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import ProgressBar from '../components/ProgressBar'
+import ShelterTools from '../components/ShelterTools'
+import { useLedger, usePets } from '../lib/pets'
+import { rm } from '../lib/money'
+
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="rounded-2xl bg-white p-4 ring-1 ring-bowl-100">
+      <p className="text-xs uppercase tracking-wide text-ink/50">{label}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+      {note && <p className="mt-0.5 text-xs text-ink/50">{note}</p>}
+    </div>
+  )
+}
+
+
+export default function Dashboard() {
+  const [refresh, setRefresh] = useState(0)
+  const ledger = useLedger(refresh)
+  const { pets } = usePets()
+  const byId = useMemo(() => new Map(pets?.map((p) => [p.id, p]) ?? []), [pets])
+
+  if (!ledger) return <p className="text-ink/60">Loading ledger…</p>
+  return (
+    <section>
+      <h1 className="text-3xl font-bold">Shelter dashboard</h1>
+      <p className="mt-2 max-w-3xl text-ink/70">Live from the donation ledger. Every figure comes from Stripe-confirmed (test-mode) payments.</p>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Donated" value={rm(ledger.donatedRm)} note={`${ledger.gifts} gift${ledger.gifts === 1 ? "" : "s"}`} />
+        <Stat label="Matched by sponsors" value={rm(ledger.matchedRm)} />
+        <Stat label="Released to rescuers" value={rm(ledger.settledToSheltersRm)} note="after 7-day hold" />
+        <Stat label="Active monthly sponsors" value={String(ledger.monthlySponsors)}
+          note={`${ledger.sponsorshipRenewals} renewals · ${ledger.sponsorshipRollovers} rolled over on adoption`} />
+        <Stat label="Tips to PetFinder.my" value={rm(ledger.platformTipsRm)} note="optional, donor-chosen" />
+        <Stat label="Pawtrait Studio" value={rm(ledger.studioToPetsRm + ledger.studioToPlatformRm)}
+          note={`${ledger.studioUnlocks} unlock${ledger.studioUnlocks === 1 ? '' : 's'} · half to pets, half to PetFinder.my`} />
+        <Stat label="Verified mission visits" value={String(ledger.verifiedVisits)}
+          note={`${rm(ledger.missionBountiesRm)} in bounties from the sponsor pool`} />
+        <Stat label="Bot visits blocked" value={String(ledger.botVisitsBlocked)} note="no bounty paid" />
+      </div>
+
+      <div className="mt-10">
+        <ShelterTools pets={pets ?? []} adopted={new Set(ledger.adoptedPetIds)} onChange={() => setRefresh((n) => n + 1)} />
+      </div>
+
+      <h2 className="mt-10 text-xl font-semibold">Sponsor match pools</h2>
+      <div className="mt-3 space-y-3">
+        {ledger.pools.map((p) => (
+          <div key={p.brand} className="rounded-2xl bg-white p-4 ring-1 ring-bowl-100">
+            <div className="flex justify-between text-sm">
+              <span className="font-medium">{p.brand}</span>
+              <span className="tabular-nums">{rm(p.spentRm)} of {rm(p.budgetRm)}</span>
+            </div>
+            <div className="mt-2"><ProgressBar value={p.spentRm} max={p.budgetRm} /></div>
+            {p.simulated && <p className="mt-1 text-xs text-ink/50">Simulated sponsor for the demo.</p>}
+          </div>
+        ))}
+      </div>
+
+      <h2 className="mt-10 text-xl font-semibold">Funding by pet</h2>
+      {ledger.byPet.length === 0
+        ? <p className="mt-2 text-ink/60">No gifts yet. <Link to="/" className="underline">Make the first one</Link>.</p>
+        : (
+          <table className="mt-3 w-full text-sm">
+            <thead><tr className="text-left text-ink/50"><th className="py-2">Pet</th><th>Gifts</th><th className="text-right">Raised (all sources)</th><th className="text-right">Goal</th></tr></thead>
+            <tbody>
+              {ledger.byPet.map((r) => {
+                const p = byId.get(r.petId)
+                return (
+                  <tr key={r.petId} className="border-t border-bowl-100">
+                    <td className="py-2">{p ? <Link className="underline" to={`/pet/${r.petId}`}>{p.name}</Link> : r.petId}</td>
+                    <td>{r.gifts}</td>
+                    <td className="text-right tabular-nums">{rm(r.raisedRm)}</td>
+                    <td className="text-right tabular-nums">{p ? rm(p.goalRm) : '–'}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+    </section>
+  )
+}

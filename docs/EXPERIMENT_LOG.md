@@ -1,0 +1,206 @@
+# Experiment log
+Every number that reaches the writeup must appear here first, with its script and date.
+
+## 2026-12-16: M3 Abuse Shield v1 (SUPERSEDED by v2 below; notebooks/m3_abuse_shield_v1.py)
+Superseded because its 27 features are the dataset's own, whose definitions are unpublished: we could not compute
+them on our server, so the numbers below do not describe anything we can deploy.
+Data: Zenodo 3477932 simple_features.csv, 67,352 sessions, 20.0% robots. 5-fold stratified CV, LightGBM.
+
+| Variant | Subset | PR-AUC | ROC-AUC | Recall @1% FPR |
+|---|---|---|---|---|
+| Prior (random) | all | 0.200 | – | – |
+| Rule baseline (burst/no-assets/HEAD/4xx/speed) | all | 0.324 | – | 0.014 |
+| GBM, 27 features | all | 0.958 | 0.988 | 0.761 |
+| GBM robust (no SF_REFERRER) | all | **0.951** | 0.986 | 0.734 |
+| Rule baseline | ≥5 requests (5.5% robots) | 0.054 | – | 0.002 |
+| GBM, 27 features | ≥5 requests | 0.988 | 0.997 | 0.983 |
+| GBM robust (no SF_REFERRER) | ≥5 requests | **0.984** | 0.996 | 0.973 |
+
+**Leakage audit (labeling method undocumented, paper paywalled):**
+- Best single feature: SF_REFERRER, AUC 0.89.
+- Depth-1/2/3 trees reach PR-AUC 0.56 / 0.68 / 0.78, against GBM 0.958, so the labels are not simple threshold rules on these features.
+- SF_REFERRER carries 63% of the gain. It is forgeable, so the deployed model drops it, which costs −0.007 PR-AUC.
+
+**Open:**
+- Map each feature to what our serverless log can compute; drop any we can't reproduce.
+- Run a live red team against the deployed demo.
+
+## 2026-12-16: Preprocessing parity (src/fullbowl/embed.py)
+Exact area-average resize: mean preserved exactly. Against PIL antialiased bilinear on a smooth image: mean absolute difference 0.27 grey levels, max < 1. This algorithm gets ported verbatim to JS.
+
+## 2026-12-16: Adoption data EDA (train.csv, 14,993 pets, 5,595 rescuers)
+- AdoptionSpeed shares: 0: 2.7%, 1: 20.6%, 2: 26.9%, 3: 21.7%, 4 (not adopted after 100 days): 28.0%.
+- The test set shares **0%** of its rescuers with train. The original competition split by rescuer, so we use StratifiedGroupKFold by RescuerID.
+- Long-stay rate: dogs 29.7%, cats 26.0%. Black (Color1=1) 28.1%, the same as the average, so there is no black-coat penalty in this data.
+- Long-stay rate by age: ≤3 mo 18.5%, 4–12 mo 38.1%, 13–36 mo 42.8%, >36 mo 34.0%.
+- **Confounding trap:** sterilised pets have a 41.6% long-stay rate vs 21.4% unsterilised, almost certainly because sterilised pets are older.
+  - Decision: no medical "what-if" tips in the product. Sterilisation and vaccines are framed as *costs to fund*, never as adoption levers.
+- Missing photos: 2.3%. Fee > 0: 15.5%.
+
+## 2026-12-16: Embedding throughput (CPU, 12 threads, batch 32)
+DINOv2-s q4 5.2 img/s · DINOv2-s int8 7.5 · CLIP B/32 q4 9.5 · CLIP B/32 int8 13.8. The int8 models are faster than q4 on CPU.
+
+## 2026-12-16: M2 appeal bake-off (notebooks/m2_appeal.py), 9,912 Pawpularity photos, 5-fold CV (stratified by decile)
+Browser-parity preprocessing (src/fullbowl/embed.py), same ONNX files the browser runs.
+
+| Model | Download | RMSE | Spearman | Pairwise acc (Δtrue ≥ 10) |
+|---|---|---|---|---|
+| Mean baseline | – | 20.59 | – | 0.50 by definition |
+| 12 metadata flags + ridge | – | 20.59 | 0.019 | 0.49 |
+| CLIP B/32 int8 + ridge | 85 MB | 18.06 | 0.435 | 0.704 |
+| CLIP B/32 int8 + SVR | 85 MB | 18.24 | 0.453 | 0.711 |
+| DINOv2-s dynamic int8 + ridge (superseded) | 23 MB | 17.81 | 0.471 | 0.719 |
+| DINOv2-s dynamic int8 + SVR | 23 MB | 17.93 | 0.486 | 0.725 |
+| **DINOv2-s weight-only int8 + ridge (deployed)** | **24 MB** | **17.79** | **0.472** | **0.719** |
+| DINOv2-s weight-only int8 + SVR | 24 MB | 17.92 | 0.486 | 0.728 |
+
+- Pairwise accuracy recomputed with the tie fix (tie = 0.5): the 12-flag baseline is 0.508 (chance); the embedding rows are unchanged (no ties).
+- Decision: DINOv2-small + ridge. It is best or tied on every metric, 3.6× smaller than CLIP, and a ridge head is a single dot product.
+- Deployed backbone is the weight-only int8 model (tools/make_weight_only_int8.py): MatMul weights stored int8 per column, dequantized in-graph, all arithmetic float32. Same accuracy as dynamic int8, closer to fp32 (embedding cosine 0.9991 vs 0.9865), and it gives browser = Python parity (see the browser-parity entry). Rebuilt end to end by tools/run_pipeline.sh.
+- Context: the 2021 Kaggle winners reached RMSE ≈ 16.8 with GPU ensembles; we reach 17.8 with a 23 MB on-device model.
+
+## 2026-12-16: M1 Need Engine ladder (notebooks/m1_need_engine.py), StratifiedGroupKFold(5) by RescuerID, one split (seed 42)
+Early stopping uses a 15% grouped holdout of TRAINING rescuers (an earlier run stopped on the validation fold; fixed).
+The ladder follows the deployed path; optional inputs are added ON TOP of the deployed model. Single-split QWK moves
+by about ±0.01, so decisions use the 3-seed comparison below.
+
+| Model | QWK | Long-stay AUC | Long-stay Brier |
+|---|---|---|---|
+| Majority class | 0.000 | – | – |
+| Linear (multinomial logistic, listing fields) | 0.265 | 0.667 | – |
+| LGBM, listing fields (19 raw + 3 derived) | 0.347 | 0.745 | 0.170 |
+| + photo embedding | 0.410 | 0.763 | 0.165 |
+| **+ M2 appeal score (deployed)** | **0.409** | **0.770** | **0.163** |
+| ablation: deployed + description text | 0.418 | 0.770 | 0.163 |
+| ablation: deployed + paid Google NLP sentiment | 0.419 | 0.770 | 0.164 |
+
+## 2026-12-16: M2b cross-dataset validity (notebooks/m2b_external_validity.py, m2c_confound_check.py)
+The appeal head (DINOv2-s weight-only int8 + ridge) was fit ONLY on Pawpularity, then applied to the first photo of 14,652 adoption-dataset pets (a different dataset; the model never saw adoption outcomes).
+
+| Appeal quintile | n | Not adopted after 100 days | Mean AdoptionSpeed |
+|---|---|---|---|
+| Q1 (low) | 2,931 | **42.0%** | 2.90 |
+| Q2 | 2,930 | 33.0% | 2.66 |
+| Q3 | 2,930 | 27.8% | 2.54 |
+| Q4 | 2,930 | 20.0% | 2.32 |
+| Q5 (high) | 2,931 | **13.2%** | 2.09 |
+
+Spearman of appeal vs speed: −0.246 overall (dogs −0.334, cats −0.266).
+
+**Confound checks:**
+- **Age:** ρ(appeal, age) = −0.09. The effect holds within every type × age stratum (ρ −0.21 to −0.47). Long-stay rate Q1 vs Q5 within strata:
+  - cats ≤3 months: 22% vs 10%
+  - dogs 13–36 months: 68% vs 13%
+  - dogs >36 months: 62% vs 12%
+- **Incremental value:** long-stay AUC with logistic regression on type + age + photo count, rescuer-grouped 5-fold: 0.666 → **0.725 with appeal (+0.059)**.
+- **Rescuer:** within the same rescuer, type and age band (5,078 pets, 190 rescuers with ≥10 listings, cells ≥5): ρ = **−0.223**, rescuer-bootstrap 95% CI [−0.260, −0.185]. It is not a "good rescuers take good photos" artifact.
+- **Limit (state in writeup):** this is observational. The score rates the pet and the photo together. It supports "low-appeal listings are at risk, so prioritise them" (Need Engine, Overlooked feed). It does NOT prove a better photo of the same pet causes faster adoption. Pawtrait Studio is framed as a hypothesis with a measurement plan.
+
+## 2026-12-16: M1 deployed feature set (3 fold seeds × rescuer-grouped 5-fold)
+| Variant | QWK mean ± std | Long-stay AUC | Brier |
+|---|---|---|---|
+| Listing fields only | 0.361 ± 0.015 | 0.746 ± 0.002 | 0.170 |
+| **+ photo + appeal (deployed)** | **0.417 ± 0.007** | **0.771 ± 0.002** | **0.163** |
+| deployed + description text | 0.422 ± 0.003 | 0.772 ± 0.002 | 0.163 |
+| deployed + paid Google sentiment | 0.422 ± 0.004 | 0.772 ± 0.002 | 0.163 |
+| deployed + rescuer listing count (REJECTED) | 0.434 ± 0.002 | 0.792 ± 0.002 | 0.157 |
+
+- Photos and appeal add +0.055 QWK and +0.025 AUC.
+- Text and paid sentiment each add +0.005 QWK, under twice the fold-split spread: noise. No text model ships, and no paid API is needed.
+- **Rescuer listing count rejected (leakage).** It counts the rescuer's listings over the whole dataset period, including listings made AFTER the pet being scored. It is worth +0.017 QWK / +0.021 AUC, which inflates validation, and it would skew live predictions: a new rescuer enters 1 while training saw each rescuer's eventual total. Removed from the model and the List-a-pet form. Earlier entries in this log that included it (QWK 0.432–0.434) are superseded.
+- Final model (notebooks/m1_final.py): 120 trees fit on all 14,993 training pets. The photo head is folded into one 768-d dot product with weights rounded to 7 decimals, and the saved test predictions use exactly those shipped weights.
+- Exported JSON reproduces LightGBM exactly on all 3,972 test pets (max abs diff 0.0). need_engine.json is 1.2 MB raw. Reruns are deterministic (byte-identical export).
+- Demo catalogue (tools/build_demo_pets.py): 96 held-out test pets, 57/28/11 by risk band (≥0.45 / 0.25–0.45 / <0.25). Pets with paid donations or sponsorships are always kept; db/seed_pets.mjs unlists pets that leave the catalogue (checkout and rollovers skip them) and refuses to drop a pet with ledger activity. Contact details are scrubbed. Goals round UP to RM10.
+
+## 2026-12-16: Browser parity, weight-only int8 (web/tests/onnx_parity.test.ts, in npm test)
+onnxruntime-web 1.31.1 WASM (the kernels the browser runs, executed in Node) vs Python onnxruntime CPU, same ONNX file, same
+preprocessed tensors of the 96 demo photos, end to end through the appeal head, photo head and Need Engine:
+
+| Stage | Max abs difference |
+|---|---|
+| Embedding (values up to ~8.5) | 3.4e-5 |
+| Appeal score | 5.4e-5 |
+| **Long-stay probability** | **1.1e-14 pp** |
+| Risk labels changed | **0 / 96** |
+
+- Preprocessing parity (EXIF, crop, area resize, normalize) was checked in Chrome: identical tensors.
+- The test fails if any label changes or long-stay differs by ≥0.1 pp. Results are written to artifacts/browser_parity.json and shown on /models.
+
+### Superseded: browser parity with dynamic int8 (kept for the record)
+Python onnxruntime CPU vs onnxruntime-web WASM (Chrome), same files, same ONNX:
+
+| Stage | Result |
+|---|---|
+| Preprocessing (EXIF, crop, area resize, normalize) | identical tensors (sum −27555.94 on both) |
+| LightGBM Need Engine via TS evaluator, same inputs | exact on 94/94 |
+| Appeal score (0–100 scale) | r = 0.994; mean abs diff 0.94, max 2.85 |
+| Need photo head | mean abs diff 0.069, max 0.26 |
+| **Long-stay probability, end to end** | **mean 1.4 pp; p95 5.8 pp; max 7.9 pp** |
+| Risk label changed | 4/94 (3 of them within 3 pp of a label threshold) |
+
+- Cause: the int8 DINOv2 kernels differ between x86 CPU (MLAS) and WASM. Disabling ORT graph optimizations does not remove it.
+- Resolved by the weight-only int8 model above (all arithmetic float32, so both runtimes compute the same thing).
+- On-device latency: ~1.0–1.8 s per photo in Chrome on this laptop (WASM, single thread), after a 23 MB one-time model download.
+
+## 2026-12-16: M4 ask policy, offline policy simulation (notebooks/m4_bandit_sim.py), SYNTHETIC donors
+Policy (live in web/api/_lib/askBandit.ts, run unchanged in the simulation): Thompson sampling on revenue per
+impression. Conversion ~ Beta(1+conv, 1+imp−conv) × mean gift shrunk toward the arm's middle amount (3 pseudo-gifts).
+Arms: RM 10/20/50 vs RM 20/50/100. Impressions are counted once per (visitor, pet) by api/ask.ts; the arm a gift is
+credited to is read server-side, never from the browser.
+
+Grid: base conversion 2% / 5% × high-arm conversion ratio 0.3 / 0.45 / 0.6 / 0.8 / 1.0 × button-choice profile
+("same", or "shy" = donors retreat to the lowest button under high asks, a misspecification of the prior) = 20
+scenarios; 400 runs each; seed 20261216. The low arm is truly better in 6 of 20.
+
+Revenue as a share of the oracle (always the truly better arm), mean (worst) over the 20 scenarios:
+
+| Impressions | Thompson (deployed) | Uniform 50/50 | Always low | Always high | Thompson > uniform |
+|---|---|---|---|---|---|
+| 300 | 0.875 (0.746) | 0.852 (0.729) | 0.809 (0.440) | 0.895 (0.522) | 11/20 |
+| 1,000 | 0.906 (0.761) | 0.850 (0.720) | 0.806 (0.439) | 0.895 (0.499) | 15/20 |
+| 3,000 | **0.934 (0.847)** | 0.850 (0.717) | 0.806 (0.442) | 0.892 (0.497) | 18/20 |
+
+Reading: the bandit's value is robustness. A fixed high ask wins on average in this grid but loses half the revenue
+when high asks deter donors. At 300 impressions (≈6–15 gifts) there is too little data to learn: barely better than
+A/B. Not evidence of real-world lift, which needs a live test.
+
+TS twin check (web/tests/ask_bandit.test.ts, in npm test): Beta sampler moments; arm-choice probabilities match the
+Python policy in 5 statistic states within Monte Carlo error.
+
+## 2026-12-16: M3 Abuse Shield v2 (notebooks/m3_abuse_shield.py), raw logs, our own features
+Data: Zenodo 3477932 public_v2.json (4,091,155 requests, 2018-02-28..03-31; MD5 matches the record) and the
+labelled sessions (simple_features.csv). Sessions rebuilt as IP + user agent with a 30-minute gap: 75,050.
+Labels recovered by an exact (requests, duration, bytes) fingerprint; fingerprints whose labelled sessions
+disagree are dropped. Matched 60,862 = 90.4% of the 67,352 labelled sessions (robots 16.2% vs 20.0% among all
+labelled: the unmatched remainder is robot-heavy, so the matched set under-represents robots somewhat).
+Features: src/fullbowl/session_features.py, a twin of web/api/_lib/sessionFeatures.ts. Parity on 400 real sessions
+(24,246 requests): features max rel diff 6.7e-15, score max diff 1.4e-17 (web/tests/session_parity.test.ts).
+Validation: StratifiedGroupKFold(5) by IP (25,812 IPs), LightGBM 300 trees.
+
+**Spec 1 (all requests) → transfer failure.** Out-of-fold on the training site: PR-AUC 0.901, landing-like
+(3–30 requests) 0.949. On our landing page it passed every scripted pattern (HTML-only + beacon 0.000, 40-link
+farm 0.116). Cause: the site's API calls (/AJAX/, /api/) are made by its own JavaScript, so "calls the API" meant
+"human"; on FullBowl the only API call is the beacon, which any script can send. Log: data/logs/m3_spec1_with_api.log.
+
+**Spec 2 (deployed): page and asset requests only**, 21 features; 132 API-only sessions dropped (68% robots).
+
+| Model | Sessions | PR-AUC | ROC-AUC | Recall @1% FPR |
+|---|---|---|---|---|
+| Rule baseline (burst/no-images/HEAD/4xx/speed) | all (60,730; 16.1% robots) | 0.214 | – | 0.021 |
+| GBM spec 2 | all | **0.878** | 0.974 | 0.572 |
+| Rule baseline | 3–30 requests (22,465; 10.4%) | 0.098 | – | 0.004 |
+| GBM spec 2 | 3–30 requests | **0.931** | 0.989 | 0.794 |
+| GBM spec 2 | ≥5 requests (43,493; 5.6%) | 0.979 | 0.997 | 0.966 |
+
+Spec 1 → 2 costs −0.023 PR-AUC overall, −0.017 on landing-like sessions. Deployed threshold 0.630: 1.1% of
+human sessions flagged out of fold, 58.9% of robot sessions caught.
+Leakage audit: best single feature assets_per_html AUC 0.895; depth-1/2/3 trees PR-AUC 0.46 / 0.61 / 0.66 vs 0.878.
+
+**Red team on our landing page (web/tests/shield_redteam.test.ts → artifacts/shield_redteam.json).** Two layers:
+landing-page rules (the card's page, stylesheet, script and photo must be fetched; ≤3 share links per session),
+then the model. 5/5 human patterns pass (slow network, 40-minute background tab, reload, 3 links). 6/7 scripted
+patterns stopped, all by the rules; the model alone would stop 1/7. Residual: a real headless browser on ≤3 links
+passes; it is limited by caps (5 credited visits per visitor and 50 per link per day), the 7-day hold, and the
+fact that bounties go to the pet's rescuer, never to the sharer.
+Conclusion: on a 4-request landing page, explicit rules carry the defence; the learned model is a generic second
+layer. End-to-end through the real handlers and database: web/tests/missions.test.ts.

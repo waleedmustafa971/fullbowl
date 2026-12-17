@@ -1,0 +1,11 @@
+# Python 3 pipeline (tools/run_pipeline.sh, tools/run_finish.sh). Versions the published numbers were produced with.
+huggingface_hub==2.7.0
+lightgbm==4.7.0
+numpy==2.5.5
+onnx==1.23.2
+onnxruntime==1.32.0
+pillow==13.0.0
+pyarrow==26.0.1
+scikit-learn==1.10.0
+scipy==1.18.1
+kaggle==2.2.5  # only for tools/download_data.sh
