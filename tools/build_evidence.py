@@ -15,6 +15,9 @@ assert m3.get("version") == 2, "artifacts/m3_abuse_shield.json is not the v2 (se
 m4 = load("m4_bandit_sim")
 redteam = load("shield_redteam")
 parity = load("browser_parity") if os.path.exists(f"{A}/browser_parity.json") else None
+cal = load("m1_calibration_errors")
+dedup = load("m2_dedup_errors")
+m4s = load("m4_sensitivity")
 costs = json.load(open(f"{ROOT}/web/public/models/care_costs.json", encoding="utf8"))
 
 def mean_std(variant, key):
@@ -38,6 +41,9 @@ evidence = {
     "appeal": {
         "bakeoff": [dict(r, model=label(r["model"])) for r in bake if keep(r["model"])],
         "chosen": f"{BB} + ridge",
+        "dedup": {k: dedup[k] for k in ("n_photos", "dup_threshold_cos", "dup_pairs", "photos_in_dup_clusters", "cv")},
+        "error_by_true_band": dedup["error_by_true_band"], "pairwise_by_gap": dedup["pairwise_by_gap"],
+        "weakest_flags": dedup["error_by_flag"][:3], "limits": dedup["limits"],
     },
     "transfer": {"spearman": m2b["spearman_appeal_vs_speed"], "spearman_dogs": m2b["spearman_dogs"],
                  "spearman_cats": m2b["spearman_cats"], "n": m2b["n_with_photo"], "quintiles": m2b["quintiles"],
@@ -49,12 +55,24 @@ evidence = {
         "variants": {v: {k: mean_std(v, k) for k in ("qwk", "longstay_auc", "longstay_brier")}
                      for v in sorted({r["variant"] for r in variants})},
         "deployed": deployed,
+        # m1_calibration_errors.py: out-of-fold, rescuer-grouped; CIs from a rescuer bootstrap
+        "calibration": {"long_stay": cal["long_stay"], "ci": cal["long_stay_ci"], "bootstrap": cal["bootstrap"],
+                        "reliability": cal["reliability_equal_count"], "classwise": cal["classwise_calibration"],
+                        "recalibration": {k: v["metrics"]["ece"] for k, v in cal["recalibration"].items()},
+                        "recalibration_ci": {k: v["ece_reduction_ci"] for k, v in cal["recalibration"].items()},
+                        "recalibration_shipped": cal["recalibration_shipped"],
+                        "expected_days": cal["expected_days_summary"]},
+        "ranking": cal["ranking"],
+        "slices": [{k: r[k] for k in ("dimension", "slice", "n", "long_stay_rate", "mean_pred", "calib_gap", "auc", "auc_ci")}
+                   for r in cal["slices"]],
+        "worst_auc_slices": cal["worst_auc_slices"], "worst_calibration_slices": cal["worst_calibration_slices"],
     },
     "abuse": m3,
     "redteam": redteam,
     "ask": {"synthetic": m4["synthetic"], "note": m4["note"], "policy": m4["policy"], "arms": m4["arms"],
             "runs_per_scenario": m4["runs_per_scenario"], "ratios": m4["high_arm_conversion_ratio"],
-            "base_conversion": m4["base_conversion"], "summary": m4["summary_share_of_oracle_revenue"]},
+            "base_conversion": m4["base_conversion"], "summary": m4["summary_share_of_oracle_revenue"],
+            "prior_sensitivity": m4s["rows"], "deployed_prior_weight": m4s["deployed_prior_weight"]},
     "browser_parity": parity,
     "care_costs": {k: v for k, v in costs.items() if k not in ("note",)},
 }

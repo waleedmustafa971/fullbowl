@@ -1,6 +1,7 @@
 // "How the models work": every number is read from /models/evidence.json, which tools/build_evidence.py
 // compiles from the pipeline's own result files. Sentences that state a finding are computed from it too.
 import { useEffect, useState, type ReactNode } from 'react'
+import { CAPS, CHECKOUT_LIMITS, HOLD_DAYS, MATCH_LIMITS, SHARE_LIMITS } from '../lib/limits'
 
 // The evidence file is produced by our own pipeline; its shape is documented in tools/build_evidence.py.
 type Ev = any
@@ -59,6 +60,18 @@ export default function Models() {
   const cc = ev.care_costs
   const strata = ev.transfer.within_stratum as any[]
   const allNeg = strata.every((r) => r.rho_speed < 0)
+  const cal = ev.need.calibration, ls = cal.long_stay, rk = ev.need.ranking as any[]
+  const top10 = rk.find((r) => r.top_share === 0.1), top20 = rk.find((r) => r.top_share === 0.2)
+  const slices = ev.need.slices as any[]
+  const worstAuc = [...slices].sort((a, b) => a.auc - b.auc).slice(0, 5)
+  const worstCal = [...slices].sort((a, b) => Math.abs(b.calib_gap) - Math.abs(a.calib_gap)).slice(0, 3)
+  const minAuc = Math.min(...slices.map((r) => r.auc)), maxGap = Math.max(...slices.map((r) => Math.abs(r.calib_gap)))
+  const dims: Record<string, string> = { species: 'Species', age_band: 'Age', photos: 'Photos', breed: 'Breed', fee: 'Fee',
+    listing: 'Listing', health: 'Health', desc: 'Description', state5: 'State' }
+  const dd = ev.appeal.dedup, ddPlain = dd.cv[0], ddGroup = dd.cv[1]
+  const bands = ev.appeal.error_by_true_band as any[]
+  const sens = ask.prior_sensitivity as any[]
+  const sensAt = (T: number) => sens.filter((r) => r.impressions === T).map((r) => r.mean_share_of_oracle)
 
   return (
     <article className="max-w-4xl">
@@ -107,6 +120,35 @@ export default function Models() {
           The long-stay probability drives the Overlooked feed. The class probabilities give an expected stay, which
           becomes the care goal (section 5).
         </p>
+        <p>
+          <strong>Is the "% chance of still waiting" an honest number?</strong> Yes, as far as the data can tell. On
+          out-of-fold predictions, pets given a probability actually waited that often: expected calibration error{' '}
+          <strong>{f(ls.ece)}</strong> (95% CI {f(cal.ci.ece[0])} to {f(cal.ci.ece[1])}, from resampling {cal.bootstrap.replicates} sets
+          of rescuers), calibration slope {f(ls.slope, 2)} (ideal 1). Recalibrating (isotonic or Platt, each fold fitted on
+          the other folds only) lowers it to {f(cal.recalibration.isotonic)} / {f(cal.recalibration.platt)}, but the
+          improvement's confidence interval includes zero, so by the rule we set before running it, the model ships
+          {cal.recalibration_shipped ? ' recalibrated.' : ' unchanged.'} The expected stay behind each care goal is calibrated
+          too: {cal.expected_days.mean_pred_days} predicted vs {cal.expected_days.mean_observed_days} observed days on average.
+        </p>
+        <Table head={['Predicted (decile mean)', 'Observed', 'Pets']} rows={(cal.reliability as any[]).map((r) => [pct(r.mean_pred, 1), pct(r.observed, 1), r.n.toLocaleString()])} />
+        <p>
+          <strong>As the feed uses it.</strong> Of the {pct(top10.top_share)} of pets the model ranks most at risk,{' '}
+          {pct(top10.precision)} really waited over 100 days ({f(top10.lift, 1)}× the {pct(ls.observed)} base rate); the top {pct(top20.top_share)}{' '}
+          catches {pct(top20.recall)} of all long-stay pets.
+        </p>
+        <p>
+          <strong>Where it is weaker.</strong> We checked {slices.length} groups (species, age, photos, breed, fee, group
+          listings, health, description length, state). Ranking quality stays at AUC ≥ {f(minAuc, 2)} in every group and
+          calibration within {(100 * maxGap).toFixed(1)} percentage points. The weakest groups:
+        </p>
+        <Table head={['Group', 'Pets', 'Long-stay rate', 'Predicted', 'AUC (95% CI)']} rows={[...worstAuc, ...worstCal.filter((r) => !worstAuc.includes(r))].map((r) => [
+          `${dims[r.dimension] ?? r.dimension}: ${r.slice}`, r.n.toLocaleString(), pct(r.long_stay_rate, 1), pct(r.mean_pred, 1),
+          `${f(r.auc)}${r.auc_ci ? ` (${f(r.auc_ci[0], 2)}–${f(r.auc_ci[1], 2)})` : ''}`])} />
+        <p>
+          Pets with no photo are the hardest to rank (most of them wait long whatever else the listing says), which is one
+          more reason FullBowl pushes for photos. Smaller states have fewer examples and the widest calibration gaps;
+          the predicted rate there should be read as approximate.
+        </p>
       </Section>
 
       <Section title="2 · Photo appeal: a model that learned from a different dataset">
@@ -141,6 +183,16 @@ export default function Models() {
           <strong>What this does not show:</strong> the score rates the pet and the photo together. It identifies listings at
           risk, which is how FullBowl uses it. It does not prove that a better photo of the same pet makes it adopted faster.
           Pawtrait Studio treats that as a hypothesis to measure, not a promise.
+        </p>
+        <p>
+          <strong>Duplicates and errors.</strong> {dd.photos_in_dup_clusters} of the photos ({pct(dd.photos_in_dup_clusters / dd.n_photos, 1)}) have a near-duplicate
+          (embedding cosine ≥ {dd.dup_threshold_cos}). Keeping each duplicate group in one fold changes RMSE from {f(ddPlain.rmse, 2)} to{' '}
+          {f(ddGroup.rmse, 2)} and pairwise accuracy from {pct(ddPlain.pairwise_acc, 1)} to {pct(ddGroup.pairwise_acc, 1)}: the
+          results do not depend on remembered photos. Like any weak signal, the score is pulled toward the middle
+          (photos rated {bands[0].band} average {f(bands[0].mean_pred, 0)}; {bands[bands.length - 1].band} average {f(bands[bands.length - 1].mean_pred, 0)}),
+          so Studio shows ranks and percentiles, never the raw score. Ordering two photos is right{' '}
+          {(ev.appeal.pairwise_by_gap as any[]).map((r) => `${pct(r.pairwise_acc)} of the time when they differ by ${r.min_true_gap}+ points`).slice(2, 5).join(', ')}.
+          It is weakest on photos with people or several animals in them.
         </p>
       </Section>
 
@@ -178,10 +230,17 @@ export default function Models() {
         <p>
           {rt.people_passed} of {rt.people} visits by people counted; {rt.scripts_stopped} of {rt.scripts} scripted visits
           were stopped (the model alone, at its threshold of {f(rt.threshold, 2)}, would stop {rt.scripts_stopped_by_model_alone}).
-          A real headless browser that visits only a few links still gets through. What limits it: 5 counted visits per
-          visitor and 50 per link per day, a 7-day hold before money moves, and bounties that go to the pet's rescuer, never
-          to the person sharing. Every visit also needs 5 seconds on the page (timed by the server) and a one-time token tied
-          to the visitor, and counts once per visitor and never for the sharer.
+          A real headless browser that visits only a few links can pass these two layers, so three more stand behind them:
+          Vercel BotID (an invisible browser check on the visit, share and checkout requests); daily caps that rotating
+          the browser name cannot reset, because they also count the network: {CAPS.networkCard} paid visits per network
+          per link, {CAPS.network} per network, {CAPS.visitor} per visitor, {CAPS.card} per link and {CAPS.pet} per pet;
+          and a {HOLD_DAYS}-day hold before any money moves. Bounties come from their own sponsor budget, so they can never
+          use up the money promised for matching donors. Every visit also needs 5 seconds on the page (timed by the
+          server) and a one-time token tied to the visitor, and never counts for the person who shared the link. Share
+          links are limited to {SHARE_LIMITS.visitorPerHour} per visitor and {SHARE_LIMITS.networkPerHour} per network per
+          hour; checkouts to {CHECKOUT_LIMITS.visitorPer10Min} per visitor and {CHECKOUT_LIMITS.networkPer10Min} per network every
+          10 minutes; sponsor matching to {MATCH_LIMITS.perNetworkPerDay} gifts per network per day plus a daily ceiling per
+          pool. An automated attack suite checks each of these limits, including bursts of simultaneous requests.
         </p>
         <p>
           <strong>Leakage audit.</strong> The best single feature reaches AUC {f(Math.max(...Object.values(m3.audit.top_single_feature_auc) as number[]))},
@@ -248,6 +307,12 @@ export default function Models() {
           With only {Number(horizons[0]).toLocaleString()} it is barely better: few gifts mean little to learn from. A fixed
           choice can win on average but fails badly when it guesses wrong. Real lift has to be measured with live donors.
         </p>
+        <p>
+          The policy has one tuning constant: how many imaginary gifts at the middle amount it starts from
+          (deployed: {ask.deployed_prior_weight}). Across {sens.filter((r) => r.impressions === 3000).map((r) => r.prior_weight).join(', ')}, the share of
+          the best possible revenue stays between {pct(Math.min(...sensAt(1000)), 1)} and {pct(Math.max(...sensAt(1000)), 1)} at
+          1,000 visitors and {pct(Math.min(...sensAt(3000)), 1)}–{pct(Math.max(...sensAt(3000)), 1)} at 3,000: the result does not hinge on it.
+        </p>
       </Section>
 
       <Section title="Limits we know about">
@@ -259,6 +324,8 @@ export default function Models() {
             are tested as patterns, not measured on real FullBowl visitors yet; every refused visit is stored with its
             reason and scores so the false-positive rate can be checked after launch.</li>
           <li>The suggested-amount bandit is validated only in simulation (section 6).</li>
+          <li>The appeal score was validated on photos of different pets. Studio uses it to rank photos of the same pet,
+            which no public dataset can test; the ranks are a guide, not a measured promise.</li>
           <li>Care costs are published Malaysian averages, not quotes. Shelters see the breakdown and the assumptions.</li>
         </ul>
       </Section>

@@ -5,7 +5,8 @@ import { LOCKS, nextPet, sql } from './server.js'
 /** Matching limits beyond the pool's own budget, ratio and per-gift cap: they stop a burst of gifts (free in
  *  Stripe test mode, or a stolen card in production) from draining a sponsor's pool. The donor is still thanked;
  *  the gift is simply not matched. */
-export const MATCH_LIMITS = { perNetworkPerDay: 3 }
+import { HOLD_DAYS, MATCH_LIMITS } from '../../src/lib/limits.js'
+export { MATCH_LIMITS }
 
 /** A Checkout session was paid (one-time gift, Studio unlock, or the first month of a sponsorship). Called only
  *  after Stripe itself reports payment_status === 'paid'.
@@ -33,7 +34,7 @@ export async function settlePaid(sessionId: string, subscriptionId: string | nul
         END::int AS match_sen
       FROM cur LEFT JOIN pool ON true),
     d AS (
-      UPDATE donations SET status = 'paid', paid_at = now(), settle_after = now() + interval '7 days',
+      UPDATE donations SET status = 'paid', paid_at = now(), settle_after = now() + make_interval(days => ${HOLD_DAYS}),
         match_sen = COALESCE(m.match_sen, 0), match_pool_id = CASE WHEN m.match_sen > 0 THEN m.pool_id END
       FROM m WHERE donations.id = m.id AND donations.status IN ('pending', 'expired')
       RETURNING donations.id, donations.pet_id, donations.mode, donations.amount_sen, donations.tip_sen,
@@ -66,7 +67,7 @@ export async function recordRenewal(invoiceId: string, subscriptionId: string): 
   await sql`WITH s AS (SELECT pet_id, amount_sen, tip_sen FROM sponsorships WHERE subscription_id = ${subscriptionId}),
     ins AS (
       INSERT INTO donations (pet_id, mode, amount_sen, tip_sen, stripe_session, status, paid_at, settle_after)
-      SELECT pet_id, 'monthly', amount_sen, tip_sen, ${invoiceId}, 'paid', now(), now() + interval '7 days' FROM s
+      SELECT pet_id, 'monthly', amount_sen, tip_sen, ${invoiceId}, 'paid', now(), now() + make_interval(days => ${HOLD_DAYS}) FROM s
       ON CONFLICT (stripe_session) DO NOTHING RETURNING pet_id)
     INSERT INTO sponsorship_events (subscription_id, kind, to_pet_id, ref)
     SELECT ${subscriptionId}, 'renewed', pet_id, ${invoiceId} FROM ins`

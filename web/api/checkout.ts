@@ -7,7 +7,8 @@ const TIP_PCTS = new Set([0, 5, 10, 15])
 
 const STUDIO_RM = { min: 2, max: 100 } // Pawtrait Studio: pay what you want (Stripe's MYR minimum is RM 2)
 
-export const CHECKOUT_LIMITS = { visitorPer10Min: 10, networkPer10Min: 30 }
+import { CHECKOUT_LIMITS } from '../src/lib/limits.js'
+export { CHECKOUT_LIMITS }
 
 /** Checkout sessions per visitor (network + browser) and per network (user-agent rotation does not reset it)
  *  per 10 minutes, and Vercel BotID. Returns an error response, or null if allowed. */

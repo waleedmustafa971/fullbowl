@@ -1,0 +1,308 @@
+{
+ "backbone": "dinov2s_w8",
+ "n_photos": 9912,
+ "dup_threshold_cos": 0.95,
+ "dup_pairs": 37,
+ "photos_in_dup_clusters": 74,
+ "dup_clusters": 37,
+ "largest_cluster": 2,
+ "median_label_gap_in_dup_pairs": 10.0,
+ "nn_cosine_percentiles": {
+  "p50": 0.7377,
+  "p90": 0.8146,
+  "p99": 0.9183,
+  "p99.9": 0.9986
+ },
+ "cv": [
+  {
+   "folds": "stratified (as published)",
+   "rmse": 17.788,
+   "spearman": 0.4715,
+   "pairwise_acc": 0.7186
+  },
+  {
+   "folds": "grouped by near-duplicate cluster (cos >= 0.95)",
+   "rmse": 17.781,
+   "spearman": 0.4729,
+   "pairwise_acc": 0.7177
+  }
+ ],
+ "error_by_true_band": [
+  {
+   "band": "1-20",
+   "n": 1417,
+   "mean_true": 13.31,
+   "mean_pred": 34.18,
+   "bias": 20.87,
+   "mae": 20.88
+  },
+  {
+   "band": "21-30",
+   "n": 2779,
+   "mean_true": 25.88,
+   "mean_pred": 33.48,
+   "bias": 7.61,
+   "mae": 8.59
+  },
+  {
+   "band": "31-40",
+   "n": 2340,
+   "mean_true": 35.02,
+   "mean_pred": 36.79,
+   "bias": 1.77,
+   "mae": 6.16
+  },
+  {
+   "band": "41-60",
+   "n": 2088,
+   "mean_true": 48.53,
+   "mean_pred": 41.14,
+   "bias": -7.4,
+   "mae": 10.04
+  },
+  {
+   "band": "61-100",
+   "n": 1288,
+   "mean_true": 79.95,
+   "mean_pred": 49.43,
+   "bias": -30.53,
+   "mae": 30.75
+  }
+ ],
+ "error_by_flag": [
+  {
+   "flag": "Group",
+   "value": 1,
+   "n": 1282,
+   "mean_true": 38.92,
+   "rmse": 17.857,
+   "spearman": 0.4329,
+   "pairwise_acc": 0.6994
+  },
+  {
+   "flag": "Human",
+   "value": 1,
+   "n": 1648,
+   "mean_true": 38.22,
+   "rmse": 18.19,
+   "spearman": 0.4379,
+   "pairwise_acc": 0.7001
+  },
+  {
+   "flag": "Occlusion",
+   "value": 1,
+   "n": 1705,
+   "mean_true": 38.13,
+   "rmse": 17.423,
+   "spearman": 0.4488,
+   "pairwise_acc": 0.7065
+  },
+  {
+   "flag": "Face",
+   "value": 0,
+   "n": 952,
+   "mean_true": 37.53,
+   "rmse": 19.508,
+   "spearman": 0.4533,
+   "pairwise_acc": 0.709
+  },
+  {
+   "flag": "Accessory",
+   "value": 1,
+   "n": 672,
+   "mean_true": 39.05,
+   "rmse": 17.714,
+   "spearman": 0.4537,
+   "pairwise_acc": 0.7094
+  },
+  {
+   "flag": "Near",
+   "value": 0,
+   "n": 1372,
+   "mean_true": 37.99,
+   "rmse": 17.427,
+   "spearman": 0.4683,
+   "pairwise_acc": 0.7169
+  },
+  {
+   "flag": "Info",
+   "value": 0,
+   "n": 9305,
+   "mean_true": 38.06,
+   "rmse": 17.807,
+   "spearman": 0.4707,
+   "pairwise_acc": 0.7183
+  },
+  {
+   "flag": "Action",
+   "value": 0,
+   "n": 9813,
+   "mean_true": 38.04,
+   "rmse": 17.776,
+   "spearman": 0.4735,
+   "pairwise_acc": 0.7184
+  },
+  {
+   "flag": "Near",
+   "value": 1,
+   "n": 8540,
+   "mean_true": 38.05,
+   "rmse": 17.837,
+   "spearman": 0.4735,
+   "pairwise_acc": 0.7191
+  },
+  {
+   "flag": "Collage",
+   "value": 0,
+   "n": 9420,
+   "mean_true": 38.03,
+   "rmse": 17.779,
+   "spearman": 0.4724,
+   "pairwise_acc": 0.7191
+  },
+  {
+   "flag": "Group",
+   "value": 0,
+   "n": 8630,
+   "mean_true": 37.91,
+   "rmse": 17.769,
+   "spearman": 0.4765,
+   "pairwise_acc": 0.7193
+  },
+  {
+   "flag": "Eyes",
+   "value": 1,
+   "n": 7658,
+   "mean_true": 37.96,
+   "rmse": 17.471,
+   "spearman": 0.47,
+   "pairwise_acc": 0.7193
+  },
+  {
+   "flag": "Blur",
+   "value": 0,
+   "n": 9214,
+   "mean_true": 38.17,
+   "rmse": 17.806,
+   "spearman": 0.4688,
+   "pairwise_acc": 0.7198
+  },
+  {
+   "flag": "Subject Focus",
+   "value": 0,
+   "n": 9638,
+   "mean_true": 38.07,
+   "rmse": 17.765,
+   "spearman": 0.4727,
+   "pairwise_acc": 0.7199
+  },
+  {
+   "flag": "Subject Focus",
+   "value": 1,
+   "n": 274,
+   "mean_true": 36.84,
+   "rmse": 18.312,
+   "spearman": 0.484,
+   "pairwise_acc": 0.7204
+  },
+  {
+   "flag": "Accessory",
+   "value": 0,
+   "n": 9240,
+   "mean_true": 37.97,
+   "rmse": 17.785,
+   "spearman": 0.4744,
+   "pairwise_acc": 0.7209
+  },
+  {
+   "flag": "Face",
+   "value": 1,
+   "n": 8960,
+   "mean_true": 38.09,
+   "rmse": 17.587,
+   "spearman": 0.477,
+   "pairwise_acc": 0.7211
+  },
+  {
+   "flag": "Human",
+   "value": 0,
+   "n": 8264,
+   "mean_true": 38.0,
+   "rmse": 17.698,
+   "spearman": 0.4796,
+   "pairwise_acc": 0.7214
+  },
+  {
+   "flag": "Eyes",
+   "value": 0,
+   "n": 2254,
+   "mean_true": 38.29,
+   "rmse": 18.794,
+   "spearman": 0.4885,
+   "pairwise_acc": 0.7216
+  },
+  {
+   "flag": "Collage",
+   "value": 1,
+   "n": 492,
+   "mean_true": 38.2,
+   "rmse": 17.819,
+   "spearman": 0.4843,
+   "pairwise_acc": 0.7228
+  },
+  {
+   "flag": "Occlusion",
+   "value": 0,
+   "n": 8207,
+   "mean_true": 38.02,
+   "rmse": 17.854,
+   "spearman": 0.4768,
+   "pairwise_acc": 0.7241
+  },
+  {
+   "flag": "Info",
+   "value": 1,
+   "n": 607,
+   "mean_true": 37.66,
+   "rmse": 17.375,
+   "spearman": 0.5055,
+   "pairwise_acc": 0.7344
+  },
+  {
+   "flag": "Blur",
+   "value": 1,
+   "n": 698,
+   "mean_true": 36.28,
+   "rmse": 17.442,
+   "spearman": 0.5317,
+   "pairwise_acc": 0.7468
+  }
+ ],
+ "pairwise_by_gap": [
+  {
+   "min_true_gap": 1,
+   "pairwise_acc": 0.6693
+  },
+  {
+   "min_true_gap": 5,
+   "pairwise_acc": 0.6926
+  },
+  {
+   "min_true_gap": 10,
+   "pairwise_acc": 0.7219
+  },
+  {
+   "min_true_gap": 20,
+   "pairwise_acc": 0.7655
+  },
+  {
+   "min_true_gap": 30,
+   "pairwise_acc": 0.8136
+  },
+  {
+   "min_true_gap": 40,
+   "pairwise_acc": 0.8521
+  }
+ ],
+ "limits": "Pawpularity has one photo per pet, so this validates ranking photos of DIFFERENT pets; Studio ranks photos of the SAME pet, which no public label set measures (stated in the writeup)."
+}

@@ -9,13 +9,8 @@
 import { shield, visitSession } from './_lib/abuseShield.js'
 import { bad, DWELL_MS, isBot, json, LOCKS, logRequest, networkHash, RM, safe, sql, visitorHash } from './_lib/server.js'
 
-export const CAPS = {
-  card: 50, // credited visits per share link per day
-  pet: 100, // credited visits per pet per day, across all of its links (RM 20 at RM 0.20)
-  network: 10, // credited visits per /24 (or /64) network per day, across all links
-  networkCard: 3, // credited visits per network per link per day (a household, an office)
-  visitor: 5, // credited visits per visitor (network + browser) per day, across all links
-}
+import { CAPS, HOLD_DAYS } from '../src/lib/limits.js'
+export { CAPS }
 
 type Verdict = 'credited' | 'bot' | 'duplicate' | 'cap' | 'self'
 
@@ -68,7 +63,7 @@ export const POST = safe(async (req: Request) => {
         ORDER BY id LIMIT 1 FOR UPDATE),
       claim AS (
         UPDATE visits SET verdict = 'credited', reason = 'ok', decided_at = now(), bot_score = ${score}, network_hash = ${nh},
-          features = ${features && JSON.stringify(features)}::jsonb, settle_after = now() + interval '7 days',
+          features = ${features && JSON.stringify(features)}::jsonb, settle_after = now() + make_interval(days => ${HOLD_DAYS}),
           credited_sen = (SELECT bounty_sen FROM pool), pool_id = (SELECT id FROM pool)
         WHERE id = ${v.id} AND verdict = 'pending' AND EXISTS (SELECT 1 FROM pool)
           AND (SELECT card < ${CAPS.card} AND pet < ${CAPS.pet} AND network < ${CAPS.network}

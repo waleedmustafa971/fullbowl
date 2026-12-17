@@ -3,7 +3,8 @@
 import { randomBytes } from 'node:crypto'
 import { bad, CARD_ID, getPet, isBot, json, networkHash, originOf, RM, safe, sql, visitorHash } from './_lib/server.js'
 
-export const SHARE_LIMITS = { visitorPerHour: 20, networkPerHour: 40 }
+import { SHARE_LIMITS } from '../src/lib/limits.js'
+export { SHARE_LIMITS }
 
 const ALPHABET = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789' // 56 symbols, no look-alikes
 
