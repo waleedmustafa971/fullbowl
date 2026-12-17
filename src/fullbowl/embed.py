@@ -108,7 +108,12 @@ def session(bb: Backbone, cache_dir: str):
     import onnxruntime as ort
     so = ort.SessionOptions()
     so.intra_op_num_threads = os.cpu_count() or 4
-    return ort.InferenceSession(model_path(bb, cache_dir), so, providers=["CPUExecutionProvider"])
+    # CPU by default (the published numbers). FULLBOWL_EMBED_GPU=1 uses CUDA when onnxruntime-gpu is installed
+    # (the Kaggle notebook): float rounding then differs slightly, so results match within tolerance, not exactly.
+    providers = ["CPUExecutionProvider"]
+    if os.environ.get("FULLBOWL_EMBED_GPU") == "1" and "CUDAExecutionProvider" in ort.get_available_providers():
+        providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
+    return ort.InferenceSession(model_path(bb, cache_dir), so, providers=providers)
 
 
 def pool(outputs: dict[str, np.ndarray], bb: Backbone) -> np.ndarray:

@@ -1,8 +1,8 @@
 // On-device models: DINOv2-small weight-only int8 (ONNX, float32 arithmetic) -> photo embedding -> appeal head + Need Engine photo head,
 // then the exported LightGBM Need Engine. Mirrors src/fullbowl/embed.py, notebooks/m1_final.py.
 // Nothing leaves the browser: the photo is decoded, embedded and scored locally.
-import * as ort from 'onnxruntime-web'
-export { ort }
+// onnxruntime-web (0.4 MB of JavaScript, plus its 29.5 MB WebAssembly file) loads only when a photo is scored.
+import type * as Ort from 'onnxruntime-web'
 import { loadGbm, predictRaw, softmax, type GbmModel } from './gbm.js'
 import { loadSquare, squareFrom, toTensor, SIZE, type Crop, type Norm } from './preprocess.js'
 
@@ -10,14 +10,16 @@ interface LinearHead { w: number[]; b: number; onnx?: string; mean?: [number, nu
 
 /** The photo model: one ONNX file plus two small linear heads. Needs WebAssembly. */
 export interface PhotoModels {
-  session: ort.InferenceSession
+  ort: typeof Ort
+  session: Ort.InferenceSession
   appeal: LinearHead
   photo: LinearHead
 }
 export interface Models extends PhotoModels { need: GbmModel }
 
-/** Download size of the photo model (public/models/*.onnx), shown before anyone downloads it. */
-export const PHOTO_MODEL_MB = 25
+/** What the first photo downloads, compressed, as measured by tools/measure_bytes.mjs (model 22.2 MB + ONNX Runtime
+ *  WebAssembly 4.1 MB + its JavaScript 0.1 MB, brotli, 2026-12-17). Shown before anyone downloads it. */
+export const PHOTO_MODEL_MB = 27
 
 async function getJson<T>(url: string): Promise<T> {
   const r = await fetch(url)
@@ -40,12 +42,12 @@ export function loadPhotoModels(onProgress?: (msg: string) => void): Promise<Pho
   if (!canRunPhotoModel()) return Promise.reject(new Error('WebAssembly unavailable'))
   return (photoLoading ??= (async () => {
     onProgress?.(`Loading the photo model (${PHOTO_MODEL_MB} MB, cached after the first time)…`)
-    const appeal = await getJson<LinearHead>('/models/appeal_head.json')
+    const [ort, appeal] = await Promise.all([import('onnxruntime-web'), getJson<LinearHead>('/models/appeal_head.json')])
     const [session, photo] = await Promise.all([
       ort.InferenceSession.create(appeal.onnx!, { executionProviders: ['wasm'] }),
       getJson<LinearHead>('/models/need_photo_head.json'),
     ])
-    return { session, appeal, photo }
+    return { ort, session, appeal, photo }
   })().catch((e) => { photoLoading = null; throw e }))
 }
 
@@ -78,7 +80,7 @@ export function embedCrop(m: PhotoModels, bmp: ImageBitmap, crop: Crop): Promise
 async function embedSquare(m: PhotoModels, sq: Float64Array): Promise<Float32Array> {
   const norm: Norm = { mean: m.appeal.mean!, std: m.appeal.std! }
   const x = toTensor(sq, norm)
-  const out = await m.session.run({ pixel_values: new ort.Tensor('float32', x, [1, 3, SIZE, SIZE]) })
+  const out = await m.session.run({ pixel_values: new m.ort.Tensor('float32', x, [1, 3, SIZE, SIZE]) })
   const h = out.last_hidden_state.data as Float32Array // (1, 1+N, D)
   const [, T, D] = out.last_hidden_state.dims as number[]
   const e = new Float32Array(2 * D)

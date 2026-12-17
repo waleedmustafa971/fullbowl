@@ -13,6 +13,7 @@ Z=data/external/zenodo_bots
 [ -f artifacts/m4_sensitivity.json ] || { STEP=10_m4s; step "M4 prior sensitivity" bash -c "cd notebooks && ../$PY -u m4_sensitivity.py"; }
 STEP=11_fixtures;  step "Parity fixtures" $PY -u tools/dump_parity_fixtures.py
 STEP=12_tests_py;  step "TS == Python tests" bash -c "cd web && npx tsx tests/parity.test.ts && npx tsx tests/onnx_parity.test.ts && npx tsx tests/session_parity.test.ts && npx tsx tests/ask_bandit.test.ts && npx tsx tests/shield_redteam.test.ts"
+STEP=12b_cost;     step "Cost model: page bytes, function costs, prices" bash -c "cd web && npx vite build --manifest && node scripts/measure_bytes.mjs && npx tsx --env-file=.env.test.local scripts/measure_functions.ts && cd .. && $PY -u tools/cost_model.py"
 STEP=13_evidence;  step "Evidence for the models page" $PY -u tools/build_evidence.py
 STEP=14_seed;      step "Seed server pet catalogue" bash -c "cd web && node --env-file=.env.local db/seed_pets.mjs"
 # Ledger tests run on the separate *_test database (web/.env.test.local; tests/_testdb.ts refuses anything else)

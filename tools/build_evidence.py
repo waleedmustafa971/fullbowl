@@ -18,6 +18,9 @@ parity = load("browser_parity") if os.path.exists(f"{A}/browser_parity.json") el
 cal = load("m1_calibration_errors")
 dedup = load("m2_dedup_errors")
 m4s = load("m4_sensitivity")
+cost = load("cost_model")
+bytes_ = load("page_bytes")
+prices = json.load(open(f"{ROOT}/tools/prices.json", encoding="utf8"))
 costs = json.load(open(f"{ROOT}/web/public/models/care_costs.json", encoding="utf8"))
 
 def mean_std(variant, key):
@@ -75,6 +78,12 @@ evidence = {
             "prior_sensitivity": m4s["rows"], "deployed_prior_weight": m4s["deployed_prior_weight"]},
     "browser_parity": parity,
     "care_costs": {k: v for k, v in costs.items() if k not in ("note",)},
+    "cost": {**{k: cost[k] for k in ("computed", "usd_myr", "usage", "giving", "per_mau", "fixed_rm_month", "marginal_rm_per_1000",
+                                     "stripe_fee_examples_rm", "stripe_fee_monthly_10_rm", "breakeven_donor_rate", "scenarios")},
+             "page_bytes": bytes_,
+             "sources": {"vercel": prices["vercel"]["pro_seat_usd_month"]["url"], "vercel_functions": prices["vercel"]["active_cpu_usd_per_hour"]["url"],
+                         "neon": prices["neon"]["launch_cu_hour_usd"]["url"], "stripe": prices["stripe_my"]["card_pct"]["url"],
+                         "benchmark": prices["benchmarks"]["site_visitor_donor_rate"]["url"], "fx": prices["usd_myr"]["url"]}},
 }
 json.dump(evidence, open(f"{ROOT}/web/public/models/evidence.json", "w", encoding="utf8"), indent=1)
 print("evidence.json:", {k: ("ok" if v is not None else "MISSING") for k, v in evidence.items()})

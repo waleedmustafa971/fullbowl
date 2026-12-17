@@ -1,0 +1,125 @@
+{
+ "checked": "2026-12-17",
+ "usd_myr": {
+  "value": 4.18,
+  "source": "Bank Negara Malaysia closing rate 15 Dec 2026 (selling 4.1800), as reproduced by Business Today",
+  "url": "https://www.businesstoday.com.my/2026/12/15/foreign-exchange-rates-dec-15-2026/"
+ },
+ "vercel": {
+  "pro_seat_usd_month": {
+   "value": 20,
+   "url": "https://vercel.com/pricing",
+   "quote": "Developer seat | 1 | $20 / month"
+  },
+  "pro_usage_credit_usd": {
+   "value": 20,
+   "url": "https://vercel.com/pricing",
+   "quote": "Pro plans have a $20 included credit to use across resources."
+  },
+  "invocations_usd_per_million": {
+   "value": 0.6,
+   "url": "https://vercel.com/pricing",
+   "quote": "$0.60 per 1M"
+  },
+  "active_cpu_usd_per_hour": {
+   "value": 0.128,
+   "region": "iad1",
+   "url": "https://vercel.com/docs/functions/usage-and-pricing",
+   "quote": "iad1 (Washington D.C.): Active CPU $0.128 per hour"
+  },
+  "active_cpu_usd_per_hour_sin1": {
+   "value": 0.16,
+   "region": "sin1",
+   "url": "https://vercel.com/docs/functions/usage-and-pricing",
+   "quote": "sin1 (Singapore): Active CPU $0.160"
+  },
+  "memory_usd_per_gb_hour": {
+   "value": 0.0106,
+   "region": "iad1",
+   "url": "https://vercel.com/docs/functions/usage-and-pricing",
+   "quote": "Provisioned Memory $0.0106 per GB-hr"
+  },
+  "memory_usd_per_gb_hour_sin1": {
+   "value": 0.0133,
+   "region": "sin1",
+   "url": "https://vercel.com/docs/functions/usage-and-pricing",
+   "quote": "sin1: $0.0133 per GB-hr"
+  },
+  "function_memory_gb": {
+   "value": 2,
+   "note": "Assumed default function size; billed for the whole wall time (no sharing between concurrent requests), an upper bound"
+  },
+  "data_transfer_usd_per_gb": {
+   "value": 0.15,
+   "url": "https://vercel.com/pricing",
+   "quote": "Pro: Fast Data Transfer 'Included in Flat Rate CDN' (no per-GB rate shown)",
+   "note": "Upper bound: we price every byte at the $0.15/GB on-demand rate reported by third-party summaries, although Pro includes CDN transfer",
+   "secondary_url": "https://makerkit.dev/blog/saas/vercel-cost"
+  },
+  "botid_basic": {
+   "value": 0,
+   "url": "https://vercel.com/pricing",
+   "quote": "Basic checks included"
+  }
+ },
+ "neon": {
+  "launch_cu_hour_usd": {
+   "value": 0.106,
+   "url": "https://neon.com/pricing",
+   "quote": "$0.106/CU-hour"
+  },
+  "launch_storage_gb_month_usd": {
+   "value": 0.35,
+   "url": "https://neon.com/pricing",
+   "quote": "$0.35/GB-month"
+  },
+  "minimum_usd_month": {
+   "value": 0,
+   "url": "https://neon.com/pricing",
+   "quote": "no monthly minimum and no per-project fee"
+  },
+  "free_cu_hours": {
+   "value": 100,
+   "url": "https://neon.com/pricing",
+   "quote": "100 CU-hours/project"
+  }
+ },
+ "stripe_my": {
+  "card_pct": {
+   "value": 3.0,
+   "url": "https://stripe.com/en-my/pricing",
+   "quote": "3% + MYR 1.00 per successful card charge or successful bank transaction"
+  },
+  "card_fixed_myr": {
+   "value": 1.0,
+   "url": "https://stripe.com/en-my/pricing",
+   "quote": "3% + MYR 1.00"
+  },
+  "billing_pct": {
+   "value": 0.7,
+   "url": "https://stripe.com/en-my/pricing",
+   "quote": "0.7% of subscription volume"
+  }
+ },
+ "benchmarks": {
+  "site_visitor_donor_rate": {
+   "value": 0.016,
+   "url": "https://mrbenchmarks.com/website-performance/",
+   "quote": "Among website visitors from all traffic sources, 1.6% made a donation",
+   "note": "M+R Benchmarks 2026 edition (2025 data), US nonprofits. FullBowl's base case uses one tenth of it"
+  },
+  "revenue_per_visitor_usd": {
+   "value": 1.33,
+   "url": "https://mrbenchmarks.com/website-performance/",
+   "quote": "nonprofits received an average of $1.33 per visitor"
+  },
+  "donation_page_conversion": {
+   "value": {
+    "desktop": 0.11,
+    "mobile": 0.08
+   },
+   "url": "https://mrbenchmarks.com/website-performance/",
+   "quote": "11% of desktop users who landed on a primary donation page completed a gift, compared to 8% for mobile users"
+  }
+ }
+}

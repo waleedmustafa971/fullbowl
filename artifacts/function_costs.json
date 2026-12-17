@@ -1,0 +1,85 @@
+{
+ "measured": "2026-12-17",
+ "method": "median of N runs after 3 warm-up runs; real handlers; Neon test database in us-east-1, called from Malaysia (wall time is an upper bound)",
+ "note": "settle excludes the Stripe API call the webhook makes to fetch the session; the checkout row includes a Stripe call",
+ "calls": {
+  "ledger": {
+   "cpu_ms": 25.53,
+   "wall_ms": 1205.2,
+   "bytes": 613,
+   "runs": 60
+  },
+  "ledger_pet": {
+   "cpu_ms": 12.5,
+   "wall_ms": 796.9,
+   "bytes": 100,
+   "runs": 60
+  },
+  "ask": {
+   "cpu_ms": 15.88,
+   "wall_ms": 1000,
+   "bytes": 42,
+   "runs": 60
+  },
+  "share": {
+   "cpu_ms": 6.27,
+   "wall_ms": 801.6,
+   "bytes": 76,
+   "runs": 15
+  },
+  "landing_html": {
+   "cpu_ms": 19.95,
+   "wall_ms": 1193.5,
+   "bytes": 2950,
+   "runs": 40
+  },
+  "landing_asset": {
+   "cpu_ms": 3.37,
+   "wall_ms": 200.5,
+   "bytes": 826,
+   "runs": 60
+  },
+  "landing_photo": {
+   "cpu_ms": 6.52,
+   "wall_ms": 399.6,
+   "bytes": 33523,
+   "runs": 60
+  },
+  "visit_beacon": {
+   "cpu_ms": 29.3,
+   "wall_ms": 1997.8,
+   "bytes": 116,
+   "runs": 40
+  },
+  "checkout": {
+   "cpu_ms": 28.1,
+   "wall_ms": 1539.9,
+   "bytes": 417,
+   "runs": 10
+  },
+  "verify": {
+   "cpu_ms": 6.3,
+   "wall_ms": 284.4,
+   "bytes": 19,
+   "runs": 10
+  },
+  "settle": {
+   "cpu_ms": 8.22,
+   "wall_ms": 401.7,
+   "bytes": 0,
+   "runs": 40
+  },
+  "payouts": {
+   "cpu_ms": 10.93,
+   "wall_ms": 401.2,
+   "bytes": 16302,
+   "runs": 30
+  },
+  "cron": {
+   "cpu_ms": 8.33,
+   "wall_ms": 799.8,
+   "bytes": 0,
+   "runs": 15
+  }
+ }
+}

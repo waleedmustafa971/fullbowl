@@ -71,6 +71,12 @@ export default function Models() {
   const dd = ev.appeal.dedup, ddPlain = dd.cv[0], ddGroup = dd.cv[1]
   const bands = ev.appeal.error_by_true_band as any[]
   const sens = ask.prior_sensitivity as any[]
+  const cost = ev.cost, cb = cost.page_bytes
+  const baseRows = (cost.scenarios as any[]).filter((r) => r.scenario === 'base')
+  const sc = (mau: number, name: string) => (cost.scenarios as any[]).find((r) => r.mau === mau && r.scenario === name)
+  const rmN = (x: number) => Math.round(x).toLocaleString('en-MY')
+  const cardPer1000 = sc(10000, 'base').payment_fees_rm / 10
+  const mb = (b: number) => `${(b / 1e6).toFixed(1)} MB`, kb = (b: number) => `${Math.round(b / 1000)} KB`
   const sensAt = (T: number) => sens.filter((r) => r.impressions === T).map((r) => r.mean_share_of_oracle)
 
   return (
@@ -312,6 +318,47 @@ export default function Models() {
           (deployed: {ask.deployed_prior_weight}). Across {sens.filter((r) => r.impressions === 3000).map((r) => r.prior_weight).join(', ')}, the share of
           the best possible revenue stays between {pct(Math.min(...sensAt(1000)), 1)} and {pct(Math.max(...sensAt(1000)), 1)} at
           1,000 visitors and {pct(Math.min(...sensAt(3000)), 1)}–{pct(Math.max(...sensAt(3000)), 1)} at 3,000: the result does not hinge on it.
+        </p>
+      </Section>
+
+      <Section title="7 · What it costs to run, and what it raises">
+        <p>
+          The models run in the visitor's browser, so the servers only keep the ledger. Measured on the production build:
+          the feed is {mb(cb.feed_bytes)} on a first visit (with {cb.feed_photos_assumed} photos), a pet page {kb(cb.pet_page_bytes)}, and the
+          photo model {mb(cb.photo_model_bytes)}, downloaded once and only by people who add a photo. Each server call was timed
+          with the real handlers. With heavy assumed use ({cost.usage.sessions} visits a month, {pct(cost.usage.photo_model_users)} adding
+          photos), an active user costs about {f(cost.per_mau.calls, 0)} server calls and {f(cost.per_mau.transfer_mb, 1)} MB a month.
+        </p>
+        <p>
+          <strong>Running cost: RM {f(cost.fixed_rm_month, 0)} a month fixed</strong> (the Vercel Pro seat and the smallest Neon
+          database, priced as if it never sleeps), <strong>plus RM {f(cost.marginal_rm_per_1000, 2)} per 1,000 active users</strong>.
+          Prices are from the providers' pricing pages on {cost.computed}, at RM {cost.usd_myr} per US dollar; every byte is priced
+          as if CDN transfer were not included in the plan.
+        </p>
+        <Table head={['Active users / month', 'Infrastructure', 'Per 1,000 users', 'To pets*', 'To PetFinder.my**', 'PetFinder.my margin']}
+          rows={baseRows.map((r: any) => [r.mau.toLocaleString(), `RM ${rmN(r.infra_rm)}`, `RM ${f(r.infra_rm_per_1000, 2)}`,
+            `RM ${rmN(r.to_pets_rm)}`, `RM ${rmN(r.platform_revenue_rm)}`, `${r.platform_margin_rm < 0 ? '−' : ''}RM ${rmN(Math.abs(r.platform_margin_rm))}`])} />
+        <p className="text-xs text-ink/50">
+          * Base case: {pct(cost.giving.donor_rate.base, 1)} of active users give RM {cost.giving.gift_rm} once a month, a quarter of the{' '}
+          <a className="underline" href={cost.sources.benchmark} target="_blank" rel="noreferrer">M+R benchmark</a> ({pct(cost.giving.donor_rate.benchmark, 1)} of
+          nonprofit website visitors give, US 2025 data); plus a sponsor's 1:1 match, mission bounties and the pets' half of Studio unlocks
+          ({pct(cost.giving.studio_unlock_rate)} of users at RM {cost.giving.studio_rm}). ** Optional tips (assumed {pct(cost.giving.tip_share)} on average),
+          the platform half of Studio, and the {pct(cost.giving.sponsor_fee)} fee sponsors pay on top of their match and bounties.
+        </p>
+        <p>
+          For every ringgit of infrastructure, pets receive {f(baseRows[0].funds_per_infra_rm, 1)} ringgit at 1,000 users
+          and {f(baseRows[1].funds_per_infra_rm, 0)} at 10,000 (from {f(sc(10000, 'pessimistic').funds_per_infra_rm, 0)} if only{' '}
+          {pct(cost.giving.donor_rate.pessimistic, 2)} give, to {f(sc(10000, 'benchmark').funds_per_infra_rm, 0)} at the benchmark). PetFinder.my's
+          own income covers the servers at 10,000 users {cost.breakeven_donor_rate['10000'] === 0 ? 'even if no one donated' : `once ${pct(cost.breakeven_donor_rate['10000'], 1)} of users give`};
+          at 1,000 users it would need {pct(cost.breakeven_donor_rate['1000'], 1)} of users to give, so a 1,000-user pilot runs at a
+          loss of about RM {rmN(-baseRows[0].platform_margin_rm)} a month, mostly the fixed cost.
+        </p>
+        <p>
+          <strong>Card fees are the largest cost that grows with use</strong> (about RM {rmN(cardPer1000)} per 1,000 users in the base
+          case, against RM {f(cost.marginal_rm_per_1000, 2)} of servers). Stripe Malaysia keeps 3% + RM 1 per payment: RM{' '}
+          {f(cost.stripe_fee_examples_rm['10'], 2)} of a RM 10 gift ({pct(cost.stripe_fee_examples_rm['10'] / 10)}), RM {f(cost.stripe_fee_examples_rm['50'], 2)} of
+          RM 50 ({pct(cost.stripe_fee_examples_rm['50'] / 50)}). That is why the smallest suggested amount is RM 10. The model counts these fees
+          separately: they come out of the gift, not out of the running cost.
         </p>
       </Section>
 

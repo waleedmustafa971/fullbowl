@@ -204,3 +204,38 @@ passes; it is limited by caps (5 credited visits per visitor and 50 per link per
 fact that bounties go to the pet's rescuer, never to the sharer.
 Conclusion: on a 4-request landing page, explicit rules carry the defence; the learned model is a generic second
 layer. End-to-end through the real handlers and database: web/tests/missions.test.ts.
+
+## 2026-12-17: M1 calibration, ranking and error analysis (notebooks/m1_calibration_errors.py → artifacts/m1_calibration_errors.json)
+Out-of-fold long-stay probabilities of the deployed variant (seed-42 rescuer-grouped folds), 95% CIs from 300
+rescuer-level bootstrap resamples.
+- Calibration: ECE **0.0102** (CI 0.0091–0.024), MCE 0.027, slope 1.048, intercept −0.001; AUC 0.7695 (0.758–0.783);
+  Brier 0.1632. Reliability by decile in the artifact; figure docs/figures/m1_reliability.png.
+- Recalibration, cross-fitted (each fold calibrated on the other four): isotonic ECE 0.006, Platt 0.0095. The CI of
+  the isotonic improvement is [−0.0059, 0.0073] and includes 0, so by the rule set before running it, **the model
+  ships uncalibrated**.
+- Per-class ECE (AdoptionSpeed 0–4): 0.0055 / 0.0123 / 0.0225 / 0.0234 / 0.0102. Expected stay (the care-goal input):
+  predicted 61.7 vs observed 61.0 days on average, binned MAE 1.63 days, Spearman 0.438.
+- Ranking as the Overlooked feed uses it: top 5/10/20/30% precision 0.735/0.678/0.604/0.535, lift 2.62/2.42/2.16/1.91.
+- 28 slices. Weakest AUC: no photo 0.656 (n=341), Perak 0.696, 4–12 months 0.718, 0–3 months 0.731. Largest calibration
+  gaps: other states +0.050, Johor −0.047, minor injury +0.036. Best: descriptions over 150 words, 0.815.
+
+## 2026-12-17: M2 near-duplicates and error analysis (notebooks/m2_dedup_errors.py → artifacts/m2_dedup_errors.json)
+- 37 near-duplicate pairs (embedding cosine ≥ 0.95): 74 photos, 0.7% of 9,912.
+- Duplicate-grouped CV: RMSE 17.781 vs 17.788 published; Spearman 0.4729; pairwise 0.7177. Results do not rely on
+  remembered photos.
+- Strong regression to the mean: true 1–20 predicted +20.9 too high, true 61–100 predicted 30.5 too low. Studio shows
+  ranks and percentiles, never the raw score.
+- Pairwise accuracy by true-score gap: ≥1 0.669, ≥10 0.722, ≥20 0.766, ≥30 0.814, ≥40 0.852.
+- Weakest metadata flags: Group 0.699, Human 0.700, Occlusion 0.707.
+- Limit: no public data has several rated photos of the same pet, so ranking photos of one pet is untested.
+
+## 2026-12-17: M4 prior-weight sensitivity (notebooks/m4_sensitivity.py → artifacts/m4_sensitivity.json), SYNTHETIC donors
+Prior weight 0/1/3/10/30 (deployed 3): mean share of oracle revenue 0.905–0.912 at 1,000 impressions and 0.933–0.940
+at 3,000; worst case 0.752–0.786 and 0.815–0.864. The result does not hinge on the prior.
+
+## 2026-12-17: Rescuer payouts and edge cases (web/tests/rescuers.test.ts, edge_server.test.ts, client_edge.test.ts)
+- Payout runs pay each released item once: three concurrent runs produce exactly one payout per rescuer; a re-run
+  pays nothing; held items, unverified and suspended rescuers are excluded; late verification releases what waited.
+- The adoption prediction works without the photo model; offline, server-error and no-WebAssembly cases are
+  explained and retried; checkout, share and settlement refuse or handle missing, adopted and unlisted pets and
+  empty or inactive sponsor pools.
