@@ -1,6 +1,7 @@
 // POST /api/portal {sessionId}: open Stripe's customer portal (cancel a sponsorship, change card, invoices)
-// for the customer of a completed sponsorship checkout.
-import { bad, json, originOf, safe, stripe } from './_lib/server.js'
+// for the customer of a completed sponsorship checkout. Only from the browser that made the checkout (owner
+// cookie set by /api/checkout): the session id alone, e.g. from a shared thank-you link, is not enough.
+import { bad, json, originOf, ownerHash, ownerKey, safe, sql, stripe } from './_lib/server.js'
 
 let configId: string | null = null
 async function portalConfig(): Promise<string> {
@@ -24,6 +25,11 @@ export const POST = safe(async (req: Request) => {
   try { body = await req.json() } catch { return bad('invalid JSON') }
   const id = String(body.sessionId ?? '')
   if (!/^cs_test_[A-Za-z0-9]{10,200}$/.test(id)) return bad('invalid session id')
+  const owner = ownerKey(req)
+  const [row] = await sql`SELECT owner_hash FROM donations WHERE stripe_session = ${id}`
+  if (!row) return bad('unknown checkout session', 404)
+  if (owner.isNew || !row.owner_hash || row.owner_hash !== ownerHash(owner.key))
+    return bad('For your security, a sponsorship can only be managed from the browser that started it.', 403)
   let customer: string | null = null
   try {
     const s = await stripe().checkout.sessions.retrieve(id)

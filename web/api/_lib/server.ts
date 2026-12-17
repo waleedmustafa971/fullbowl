@@ -1,9 +1,12 @@
 // Shared server helpers for Vercel functions. Secrets are read from env and never sent to clients.
 import { neon } from '@neondatabase/serverless'
 import Stripe from 'stripe'
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { checkBotId } from 'botid/server'
 
 export const sql = neon(process.env.DATABASE_URL!)
+/** Transaction-scoped advisory locks: they serialise the few writes whose limits must be exact under concurrency. */
+export const LOCKS = { settle: 7301001, bounty: 7301002 }
 
 let _stripe: Stripe | null = null
 export function stripe(): Stripe {
@@ -50,12 +53,46 @@ function salt(): string {
   return 'local-dev-only-salt'
 }
 
+/** The client's /24 (IPv4) or /64 (IPv6) network. Vercel sets x-forwarded-for to the real client IP. */
+function clientNetwork(req: Request): string {
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim()
+  return ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip.split('.').slice(0, 3).join('.')
+}
+
 /** Salted, truncated hash of the client network (/24 or /64) + user agent. Raw IPs are never stored. */
 export function visitorHash(req: Request): string {
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim()
-  const net = ip.includes(':') ? ip.split(':').slice(0, 4).join(':') : ip.split('.').slice(0, 3).join('.')
   const ua = req.headers.get('user-agent') ?? ''
-  return createHash('sha256').update(`${salt()}|${net}|${ua}`).digest('hex').slice(0, 24)
+  return createHash('sha256').update(`${salt()}|${clientNetwork(req)}|${ua}`).digest('hex').slice(0, 24)
+}
+
+/** Salted hash of the network alone. Caps keyed on it cannot be reset by rotating the user-agent string. */
+export function networkHash(req: Request): string {
+  return createHash('sha256').update(`${salt()}|net|${clientNetwork(req)}`).digest('hex').slice(0, 24)
+}
+
+/** Vercel BotID (invisible browser challenge) verdict for this request. The browser side is initialised in
+ *  src/botid.ts (SPA) and src/botidLanding.ts (mission landing page) for exactly the routes that call this.
+ *  Off Vercel (local dev, tests) BotID reports a human unless FULLBOWL_BOTID_DEV forces a verdict. */
+export async function isBot(req: Request): Promise<boolean> {
+  const forced = process.env.FULLBOWL_BOTID_DEV
+  const r = await checkBotId({
+    advancedOptions: { headers: Object.fromEntries(req.headers) },
+    // Ignored on Vercel (production builds always run the real check).
+    developmentOptions: { bypass: forced === 'BAD-BOT' ? 'BAD-BOT' : 'HUMAN' },
+  })
+  return r.isBot && !r.isVerifiedBot
+}
+
+const OWNER_COOKIE = 'fb_owner'
+/** The donor's owner key: a random value in an HttpOnly cookie (set by /api/checkout), stored only as a hash. */
+export function ownerKey(req: Request): { key: string; isNew: boolean } {
+  const m = (req.headers.get('cookie') ?? '').match(new RegExp(`(?:^|;\\s*)${OWNER_COOKIE}=([0-9a-f]{32})(?:;|$)`))
+  return m ? { key: m[1], isNew: false } : { key: randomBytes(16).toString('hex'), isNew: true }
+}
+export const ownerHash = (key: string) => createHash('sha256').update(`${salt()}|owner|${key}`).digest('hex').slice(0, 32)
+export function ownerCookie(key: string, req: Request): string {
+  const secure = new URL(req.url).protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https'
+  return `${OWNER_COOKIE}=${key}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=31536000${secure ? '; Secure' : ''}`
 }
 
 /** Constant-time check of the shelter demo key (judges receive it privately). */

@@ -27,6 +27,10 @@ export default function Dashboard() {
     <section>
       <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Shelter dashboard</h1>
       <p className="mt-2 max-w-3xl text-ink/70">Live from the donation ledger. Every figure comes from Stripe-confirmed (test-mode) payments.</p>
+      <p className="mt-2 max-w-3xl rounded-xl bg-bowl-50 px-3 py-2 text-sm text-ink/70 ring-1 ring-bowl-100">
+        Demo note: in Stripe test mode anyone can give with a test card, so these totals include testers' gifts. Sponsor
+        matching is limited per network per day and per pool per day, so test gifts cannot empty a sponsor's pool.
+      </p>
 
       <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Donated" value={rm(ledger.donatedRm)} note={`${ledger.gifts} gift${ledger.gifts === 1 ? "" : "s"}`} />
@@ -50,12 +54,22 @@ export default function Dashboard() {
       <div className="mt-3 space-y-3">
         {ledger.pools.map((p) => (
           <div key={p.brand} className="rounded-2xl bg-white p-4 ring-1 ring-bowl-100">
-            <div className="flex justify-between text-sm">
-              <span className="font-medium">{p.brand}</span>
+            <p className="font-medium">{p.brand}</p>
+            <div className="mt-3 flex justify-between gap-3 text-sm">
+              <span>Gift matching</span>
               <span className="tabular-nums">{rm(p.spentRm)} of {rm(p.budgetRm)}</span>
             </div>
-            <div className="mt-2"><ProgressBar value={p.spentRm} max={p.budgetRm} /></div>
-            {p.simulated && <p className="mt-1 text-xs text-ink/50">Simulated sponsor for the demo.</p>}
+            <div className="mt-1"><ProgressBar value={p.spentRm} max={p.budgetRm} /></div>
+            <p className="mt-1 text-xs text-ink/50">
+              {p.matchRatio === 1 ? '1:1' : `${p.matchRatio}:1`}, up to {rm(p.perGiftCapRm)} per gift and {rm(p.dailyMatchCapRm)} per day
+            </p>
+            <div className="mt-3 flex justify-between gap-3 text-sm">
+              <span>Mission visit bounties</span>
+              <span className="tabular-nums">{rm(p.bountySpentRm)} of {rm(p.bountyBudgetRm)}</span>
+            </div>
+            <div className="mt-1"><ProgressBar value={p.bountySpentRm} max={p.bountyBudgetRm} /></div>
+            <p className="mt-1 text-xs text-ink/50">{rm(p.bountyRm)} per verified visit. A separate budget, so bounties never reduce matching.</p>
+            {p.simulated && <p className="mt-2 text-xs text-ink/50">Simulated sponsor for the demo.</p>}
           </div>
         ))}
       </div>

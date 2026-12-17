@@ -6,6 +6,7 @@ import Models from './pages/Models'
 import Feed from './pages/Feed'
 import PetPage from './pages/PetPage'
 import Thanks from './pages/Thanks'
+import Privacy from './pages/Privacy'
 
 // The on-device model runtime (onnxruntime-web) is only downloaded when this page is opened.
 const ListPet = lazy(() => import('./pages/ListPet'))
@@ -87,7 +88,8 @@ function Footer() {
           <LogoMark size={22} />
           <span><strong className="font-semibold text-ink/75">FullBowl</strong>: steady funding for overlooked rescue pets</span>
         </span>
-        <span>A demo for PetFinder.my rescue pets · Stripe test mode: no real money moves</span>
+        <span>A demo for PetFinder.my rescue pets · Stripe test mode: no real money moves ·{' '}
+          <Link to="/privacy" className="underline underline-offset-2 hover:text-ink">Privacy</Link></span>
       </div>
     </footer>
   )
@@ -105,6 +107,7 @@ export default function App() {
           ))}
           <Route path="/pet/:id" element={<PetPage />} />
           <Route path="/thanks" element={<Thanks />} />
+          <Route path="/privacy" element={<Privacy />} />
         </Routes>
         </Suspense>
       </main>

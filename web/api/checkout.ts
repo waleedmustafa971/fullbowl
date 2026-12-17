@@ -1,21 +1,34 @@
 // POST /api/checkout: create a Stripe Checkout session (TEST MODE) and a pending ledger row.
 // Pet existence, name and status come from the server catalogue (pets table), never from the browser.
-import { bad, getPet, json, nextPet, originOf, safe, sql, stripe, visitorHash } from './_lib/server.js'
+import { bad, getPet, isBot, json, networkHash, nextPet, originOf, ownerCookie, ownerHash, ownerKey, safe, sql, stripe, visitorHash } from './_lib/server.js'
 
 const AMOUNTS_RM = { min: 5, max: 1000 }
 const TIP_PCTS = new Set([0, 5, 10, 15])
 
 const STUDIO_RM = { min: 2, max: 100 } // Pawtrait Studio: pay what you want (Stripe's MYR minimum is RM 2)
 
-/** At most 10 checkout sessions per visitor per 10 minutes. Returns a 429 response, or null if allowed. */
+export const CHECKOUT_LIMITS = { visitorPer10Min: 10, networkPer10Min: 30 }
+
+/** Checkout sessions per visitor (network + browser) and per network (user-agent rotation does not reset it)
+ *  per 10 minutes, and Vercel BotID. Returns an error response, or null if allowed. */
 async function rateLimited(req: Request): Promise<Response | null> {
-  const vh = visitorHash(req)
-  const [{ n }] = await sql`SELECT count(*)::int AS n FROM request_log
-    WHERE session_hash = ${vh} AND path = '/api/checkout' AND ts > now() - interval '10 minutes'`
+  if (await isBot(req)) return bad('We could not verify this browser. Please reload the page and try again.', 403)
+  const vh = visitorHash(req), nh = `net:${networkHash(req)}`
+  const [{ n, nn }] = await sql`SELECT count(*) FILTER (WHERE session_hash = ${vh})::int AS n,
+      count(*) FILTER (WHERE session_hash = ${nh})::int AS nn FROM request_log
+    WHERE session_hash IN (${vh}, ${nh}) AND path = '/api/checkout' AND ts > now() - interval '10 minutes'`
+  const limited = n >= CHECKOUT_LIMITS.visitorPer10Min || nn >= CHECKOUT_LIMITS.networkPer10Min
   await sql`INSERT INTO request_log (session_hash, path, method, status, kind)
-    VALUES (${vh}, '/api/checkout', 'POST', ${n >= 10 ? 429 : 200}, 'api')`
-  return n >= 10 ? bad('too many checkout attempts, please wait a few minutes', 429) : null
+    VALUES (${vh}, '/api/checkout', 'POST', ${limited ? 429 : 200}, 'api'), (${nh}, '/api/checkout', 'POST', ${limited ? 429 : 200}, 'api')`
+  return limited ? bad('too many checkout attempts, please wait a few minutes', 429) : null
 }
+
+/** Ledger tags for a new checkout: the donor's network (match caps) and owner key (sponsorship management). */
+function donorTags(req: Request) {
+  const owner = ownerKey(req)
+  return { network: networkHash(req), owner: ownerHash(owner.key), cookie: owner.isNew ? ownerCookie(owner.key, req) : null }
+}
+const withCookie = (res: Response, cookie: string | null) => { if (cookie) res.headers.append('set-cookie', cookie); return res }
 
 /** Pawtrait Studio unlock: half to the featured (most overlooked) pet, half to PetFinder.my. Opened in a new
  *  tab so the photos the user is editing (kept only in memory, never uploaded) survive the payment. */
@@ -43,10 +56,12 @@ async function studioCheckout(req: Request, body: Record<string, unknown>): Prom
     success_url: `${originOf(req)}/thanks?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${originOf(req)}/thanks?cancelled=studio`,
     metadata,
+    adaptive_pricing: { enabled: false }, // always charge in ringgit (no automatic local-currency conversion)
   })
-  await sql`INSERT INTO donations (pet_id, mode, amount_sen, tip_sen, stripe_session)
-    VALUES (${pet.id}, 'studio', ${petSen}, ${platformSen}, ${session.id})`
-  return json({ url: session.url, sessionId: session.id, petName: pet.name })
+  const tags = donorTags(req)
+  await sql`INSERT INTO donations (pet_id, mode, amount_sen, tip_sen, stripe_session, network_hash, owner_hash)
+    VALUES (${pet.id}, 'studio', ${petSen}, ${platformSen}, ${session.id}, ${tags.network}, ${tags.owner})`
+  return withCookie(json({ url: session.url, sessionId: session.id, petName: pet.name }), tags.cookie)
 }
 
 export const POST = safe(async (req: Request) => {
@@ -100,9 +115,11 @@ export const POST = safe(async (req: Request) => {
     cancel_url: `${origin}/pet/${pet.id}?cancelled=1`,
     metadata,
     ...(mode === 'monthly' ? { subscription_data: { metadata } } : {}),
+    adaptive_pricing: { enabled: false }, // always charge in ringgit (no automatic local-currency conversion)
   })
 
-  await sql`INSERT INTO donations (pet_id, mode, amount_sen, tip_sen, stripe_session, ask_arm)
-    VALUES (${pet.id}, ${mode}, ${amountSen}, ${tipSen}, ${session.id}, ${arm})`
-  return json({ url: session.url })
+  const tags = donorTags(req)
+  await sql`INSERT INTO donations (pet_id, mode, amount_sen, tip_sen, stripe_session, ask_arm, network_hash, owner_hash)
+    VALUES (${pet.id}, ${mode}, ${amountSen}, ${tipSen}, ${session.id}, ${arm}, ${tags.network}, ${tags.owner})`
+  return withCookie(json({ url: session.url }), tags.cookie)
 })

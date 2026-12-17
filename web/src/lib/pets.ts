@@ -44,7 +44,10 @@ export interface Ledger {
   monthlySponsors: number; sponsorshipRenewals: number; sponsorshipRollovers: number
   verifiedVisits: number; botVisitsBlocked: number; missionBountiesRm: number
   studioUnlocks: number; studioToPetsRm: number; studioToPlatformRm: number
-  pools: { brand: string; budgetRm: number; spentRm: number; bountyRm: number; simulated: boolean }[]
+  pools: {
+    brand: string; budgetRm: number; spentRm: number; bountyRm: number; bountyBudgetRm: number; bountySpentRm: number
+    dailyMatchCapRm: number; matchRatio: number; perGiftCapRm: number; simulated: boolean
+  }[]
   byPet: PetFunding[]
   adoptedPetIds: string[]
 }

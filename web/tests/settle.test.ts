@@ -1,5 +1,6 @@
 // Integration test for api/_lib/settle.ts against the real (Neon) ledger. Cleans up after itself.
-// Run: npx tsx --env-file=.env.local tests/settle.test.ts
+// Run: npx tsx --env-file=.env.test.local tests/settle.test.ts
+import './_testdb.js'
 import assert from 'node:assert/strict'
 import { sql } from '../api/_lib/server.js'
 import { settlePaid } from '../api/_lib/settle.js'

@@ -156,3 +156,37 @@ CREATE TABLE IF NOT EXISTS stripe_events (
   type            TEXT        NOT NULL,
   received_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- v3 integrity (2026-12-17) ------------------------------------------------------------------------------------
+-- Separate budgets: mission bounties can never use up the money promised to match donors (and vice versa).
+-- budget_sen/spent_sen stay the MATCH budget; bounties get their own. On first run, bounty spend recorded so far
+-- is moved out of the match budget into the new bounty budget.
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'match_pools' AND column_name = 'bounty_budget_sen') THEN
+    ALTER TABLE match_pools ADD COLUMN bounty_budget_sen INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE match_pools ADD COLUMN bounty_spent_sen INTEGER NOT NULL DEFAULT 0;
+    UPDATE match_pools mp SET bounty_spent_sen = b.sen, spent_sen = mp.spent_sen - b.sen
+      FROM (SELECT pool_id, SUM(credited_sen)::int AS sen FROM visits WHERE pool_id IS NOT NULL GROUP BY pool_id) b
+      WHERE b.pool_id = mp.id;
+    UPDATE match_pools SET bounty_budget_sen = GREATEST(100000, bounty_spent_sen) WHERE simulated;
+    ALTER TABLE match_pools ADD CONSTRAINT match_pools_bounty_check CHECK (bounty_spent_sen <= bounty_budget_sen);
+  END IF;
+END $$;
+-- Daily ceiling on matching, so a burst of (free, test-mode) gifts cannot drain a sponsor's pool in one day.
+ALTER TABLE match_pools ADD COLUMN IF NOT EXISTS daily_match_cap_sen INTEGER NOT NULL DEFAULT 50000;
+
+-- Network identity (salted hash of the /24 or /64 network only, without the user agent): caps that a bot cannot
+-- reset by rotating its user-agent string. Raw IPs are still never stored.
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS network_hash TEXT;
+CREATE INDEX IF NOT EXISTS visits_network ON visits (network_hash, decided_at);
+CREATE INDEX IF NOT EXISTS visits_card_decided ON visits (card_id, decided_at);
+ALTER TABLE share_cards ADD COLUMN IF NOT EXISTS sharer_network TEXT;
+CREATE INDEX IF NOT EXISTS share_cards_network ON share_cards (sharer_network, created_at);
+CREATE INDEX IF NOT EXISTS share_cards_pet ON share_cards (pet_id);
+ALTER TABLE donations ADD COLUMN IF NOT EXISTS network_hash TEXT;
+CREATE INDEX IF NOT EXISTS donations_network ON donations (network_hash, paid_at);
+-- Owner key: hash of a random HttpOnly cookie set at checkout. Managing a sponsorship (Stripe portal) needs the
+-- donor's own browser, not just the session id that appears in the thank-you URL.
+ALTER TABLE donations ADD COLUMN IF NOT EXISTS owner_hash TEXT;
+-- Retention job (api/cron.ts) deletes request_log rows by age.
+CREATE INDEX IF NOT EXISTS request_log_ts ON request_log (ts);

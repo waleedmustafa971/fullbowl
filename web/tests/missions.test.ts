@@ -1,6 +1,7 @@
 // Missions end to end through the real handlers (share link -> landing page -> beacon) against the real (Neon)
 // database: every verdict path of api/visit.ts, the atomic pool debit, and Studio settlement. Uses its own test
-// pets and visitors, and removes everything it created. Run: npx tsx --env-file=.env.local tests/missions.test.ts
+// pets and visitors, and removes everything it created. Run: npx tsx --env-file=.env.test.local tests/missions.test.ts
+import './_testdb.js'
 import assert from 'node:assert/strict'
 import { copyFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -40,7 +41,7 @@ async function age(v: V, token: string, s: number) {
 }
 const send = async (v: V, token: string) => (await beacon(req(v, '/api/visit', { method: 'POST', body: JSON.stringify({ t: token }) }))).json()
 
-const [pool0] = await sql`SELECT id, spent_sen, bounty_sen FROM match_pools WHERE active ORDER BY id LIMIT 1`
+const [pool0] = await sql`SELECT id, spent_sen, bounty_spent_sen, bounty_sen FROM match_pools WHERE active ORDER BY id LIMIT 1`
 const photo = readdirSync(PHOTOS).find((f) => f.endsWith('.jpg'))!
 try {
   await sql`INSERT INTO pets (id, name, long_stay, goal_sen) VALUES (${PET}, 'Test M', 0.5, 50000), (${PET2}, 'Test N', 0.5, 50000)`
@@ -57,14 +58,16 @@ try {
   assert.equal((await send(early, t1)).verdict, 'bot')
   assert.equal((await sql`SELECT reason FROM visits WHERE token = ${t1}`)[0].reason, 'too_fast')
 
-  // 2. A human-like visit after the dwell time: credited, pool debited by exactly one bounty, held 7 days.
+  // 2. A human-like visit after the dwell time: credited, the BOUNTY budget debited by exactly one bounty (the match
+  //    budget is untouched), held 7 days.
   const human = track(visitor())
   const t2 = (await open(human, card))!
   await age(human, t2, 6)
   const r2 = await send(human, t2)
   assert.equal(r2.verdict, 'credited', JSON.stringify(r2))
-  const [pool1] = await sql`SELECT spent_sen FROM match_pools WHERE id = ${pool0.id}`
-  assert.equal(pool1.spent_sen - pool0.spent_sen, pool0.bounty_sen)
+  const [pool1] = await sql`SELECT spent_sen, bounty_spent_sen FROM match_pools WHERE id = ${pool0.id}`
+  assert.equal(pool1.bounty_spent_sen - pool0.bounty_spent_sen, pool0.bounty_sen)
+  assert.equal(pool1.spent_sen, pool0.spent_sen, 'bounties never use the match budget')
   const [v2] = await sql`SELECT credited_sen, settle_after > now() + interval '6 days' AS held, features FROM visits WHERE token = ${t2}`
   assert.equal(v2.credited_sen, pool0.bounty_sen)
   assert.ok(v2.held && v2.features.n_requests === 4, 'held 7 days; scored features (page + 3 assets) stored for audit')
@@ -130,8 +133,8 @@ try {
   assert.equal((await landing(req(after, '/api/v?id=notalink!'))).status, 404)
 
   // 10. Exactly one bounty was paid in this whole test.
-  const [pool2] = await sql`SELECT spent_sen FROM match_pools WHERE id = ${pool0.id}`
-  assert.equal(pool2.spent_sen - pool0.spent_sen, pool0.bounty_sen)
+  const [pool2] = await sql`SELECT spent_sen, bounty_spent_sen FROM match_pools WHERE id = ${pool0.id}`
+  assert.equal(pool2.bounty_spent_sen - pool0.bounty_spent_sen, pool0.bounty_sen)
 
   // 11. A Pawtrait Studio unlock settles without a sponsor match and without touching the pool.
   const sess = `cs_test_${T}studio000`
@@ -150,6 +153,6 @@ try {
   await sql`DELETE FROM share_cards WHERE pet_id IN (${PET}, ${PET2})`
   await sql`DELETE FROM request_log WHERE session_hash = ANY(${hashes})`
   await sql`DELETE FROM pets WHERE id IN (${PET}, ${PET2})`
-  await sql`UPDATE match_pools SET spent_sen = ${pool0.spent_sen} WHERE id = ${pool0.id}`
+  await sql`UPDATE match_pools SET spent_sen = ${pool0.spent_sen}, bounty_spent_sen = ${pool0.bounty_spent_sen} WHERE id = ${pool0.id}`
   for (const p of [PET, PET2]) rmSync(join(PHOTOS, `${p}.jpg`), { force: true })
 }

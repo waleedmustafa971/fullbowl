@@ -51,5 +51,12 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tailwindcss(), devApi()],
     optimizeDeps: { exclude: ['onnxruntime-web'] },
+    build: {
+      rollupOptions: {
+        // second entry: BotID for the server-rendered mission landing page, at a stable path api/v.ts can link to
+        input: { main: 'index.html', botidLanding: 'src/botidLanding.ts' },
+        output: { entryFileNames: (c: { name: string }) => (c.name === 'botidLanding' ? 'assets/botid-landing.js' : 'assets/[name]-[hash].js') },
+      },
+    },
   }
 })

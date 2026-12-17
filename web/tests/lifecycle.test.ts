@@ -1,6 +1,7 @@
 // End-to-end ledger lifecycle through the real webhook handler, with Stripe-signed events, against the real
 // (Neon) database. Uses its own test pets and ids, and removes everything it created.
-// Run: npx tsx --env-file=.env.local tests/lifecycle.test.ts
+// Run: npx tsx --env-file=.env.test.local tests/lifecycle.test.ts
+import './_testdb.js'
 import assert from 'node:assert/strict'
 import Stripe from 'stripe'
 import { sql } from '../api/_lib/server.js'

@@ -3,9 +3,7 @@
 import { bad, getPet, json, RM, safe, sql } from './_lib/server.js'
 
 export const GET = safe(async (req: Request) => {
-  // Stripe Checkout sessions expire after 24 h; mark abandoned ones so 'pending' means in-progress only.
-  await sql`UPDATE donations SET status = 'expired' WHERE status = 'pending' AND created_at < now() - interval '25 hours'`
-
+  // Read-only: abandoned checkouts are marked expired by the daily job (api/cron.ts); totals count paid rows only.
   const petId = new URL(req.url).searchParams.get('pet')
   if (petId !== null) {
     const pet = await getPet(petId)
@@ -41,7 +39,8 @@ export const GET = safe(async (req: Request) => {
       COALESCE(SUM(credited_sen), 0)::int AS bounties,
       COALESCE(SUM(credited_sen) FILTER (WHERE settle_after <= now()), 0)::int AS bounties_settled
     FROM visits`
-  const pools = await sql`SELECT brand, budget_sen, spent_sen, bounty_sen, simulated FROM match_pools WHERE active ORDER BY id`
+  const pools = await sql`SELECT brand, budget_sen, spent_sen, bounty_sen, bounty_budget_sen, bounty_spent_sen, daily_match_cap_sen,
+      match_ratio, per_gift_cap_sen, simulated FROM match_pools WHERE active ORDER BY id`
   // every funded pet (the catalogue is small); the feed shows each card's progress from this list
   // gifts, matches, Studio shares and mission bounties all count toward a pet's care goal
   const byPet = await sql`SELECT pet_id, SUM(sen)::int AS raised, SUM(gifts)::int AS gifts FROM (
@@ -56,7 +55,9 @@ export const GET = safe(async (req: Request) => {
     studioUnlocks: t.studio_n, studioToPetsRm: RM(t.studio_pets), studioToPlatformRm: RM(t.studio_platform),
     monthlySponsors: sp.active, sponsorshipRenewals: sp.renewals, sponsorshipRollovers: sp.rollovers,
     verifiedVisits: v.credited, botVisitsBlocked: v.blocked, missionBountiesRm: RM(v.bounties),
-    pools: pools.map((p) => ({ brand: p.brand, budgetRm: RM(p.budget_sen), spentRm: RM(p.spent_sen), bountyRm: RM(p.bounty_sen), simulated: p.simulated })),
+    pools: pools.map((p) => ({ brand: p.brand, budgetRm: RM(p.budget_sen), spentRm: RM(p.spent_sen), bountyRm: RM(p.bounty_sen),
+      bountyBudgetRm: RM(p.bounty_budget_sen), bountySpentRm: RM(p.bounty_spent_sen), dailyMatchCapRm: RM(p.daily_match_cap_sen),
+      matchRatio: Number(p.match_ratio), perGiftCapRm: RM(p.per_gift_cap_sen), simulated: p.simulated })),
     byPet: byPet.map((p) => ({ petId: p.pet_id, raisedRm: RM(p.raised), gifts: p.gifts })),
     adoptedPetIds: adopted.map((a) => a.id as string),
   })

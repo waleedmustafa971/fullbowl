@@ -1,7 +1,9 @@
 // POST /api/share {petId}: create a personal share link (/v/<id>) for a listed pet. Every verified human
 // visit to that link unlocks the sponsor pool's per-visit bounty for the pet (see api/v.ts).
 import { randomBytes } from 'node:crypto'
-import { bad, CARD_ID, getPet, json, originOf, RM, safe, sql, visitorHash } from './_lib/server.js'
+import { bad, CARD_ID, getPet, isBot, json, networkHash, originOf, RM, safe, sql, visitorHash } from './_lib/server.js'
+
+export const SHARE_LIMITS = { visitorPerHour: 20, networkPerHour: 40 }
 
 const ALPHABET = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789' // 56 symbols, no look-alikes
 
@@ -22,18 +24,23 @@ export const POST = safe(async (req: Request) => {
   const pet = await getPet(String(body.petId ?? ''))
   if (!pet || !pet.listed) return bad('unknown pet', 404)
   if (pet.adopted_at) return bad(`${pet.name} has been adopted, so there is nothing left to share. Thank you!`, 409)
+  if (await isBot(req)) return bad('We could not verify this browser. Please reload the page and try again.', 403)
 
   const sharer = visitorHash(req)
   // One link per sharer and pet: sharing again returns the same link, so visits are never split.
   const [existing] = await sql`SELECT id FROM share_cards WHERE pet_id = ${pet.id} AND sharer_hash = ${sharer}`
   if (existing) return json({ id: existing.id, url: `${originOf(req)}/v/${existing.id}`, petName: pet.name })
 
-  const [{ n }] = await sql`SELECT count(*)::int AS n FROM share_cards
-    WHERE sharer_hash = ${sharer} AND created_at > now() - interval '1 hour'`
-  if (n >= 20) return bad('too many share links in the last hour, please wait', 429)
+  // New links per browser and per network (a bot rotating user agents still shares one network) per hour.
+  const net = networkHash(req)
+  const [{ n, nn }] = await sql`SELECT
+      count(*) FILTER (WHERE sharer_hash = ${sharer})::int AS n, count(*) FILTER (WHERE sharer_network = ${net})::int AS nn
+    FROM share_cards WHERE (sharer_hash = ${sharer} OR sharer_network = ${net}) AND created_at > now() - interval '1 hour'`
+  if (n >= SHARE_LIMITS.visitorPerHour || nn >= SHARE_LIMITS.networkPerHour)
+    return bad('too many share links in the last hour, please wait', 429)
 
   const id = newId()
-  await sql`INSERT INTO share_cards (id, pet_id, sharer_hash) VALUES (${id}, ${pet.id}, ${sharer})`
+  await sql`INSERT INTO share_cards (id, pet_id, sharer_hash, sharer_network) VALUES (${id}, ${pet.id}, ${sharer}, ${net})`
   return json({ id, url: `${originOf(req)}/v/${id}`, petName: pet.name })
 })
 

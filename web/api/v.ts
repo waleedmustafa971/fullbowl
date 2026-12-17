@@ -73,7 +73,8 @@ export const GET = safe(async (req: Request) => {
   await sql`INSERT INTO visits (card_id, visitor_hash, verdict, token) VALUES (${id}, ${vh}, 'pending', ${token})
     ON CONFLICT (card_id, visitor_hash) DO NOTHING`
   const [visit] = await sql`SELECT token FROM visits WHERE card_id = ${id} AND visitor_hash = ${vh}`
-  const [pool] = await sql`SELECT brand, bounty_sen FROM match_pools WHERE active AND budget_sen - spent_sen >= bounty_sen ORDER BY id LIMIT 1`
+  const [pool] = await sql`SELECT brand, bounty_sen FROM match_pools
+    WHERE active AND bounty_budget_sen - bounty_spent_sen >= bounty_sen ORDER BY id LIMIT 1`
   const [raised] = await sql`SELECT
       (SELECT COALESCE(SUM(amount_sen + match_sen), 0) FROM donations WHERE pet_id = ${card.pet_id} AND status = 'paid')
     + (SELECT COALESCE(SUM(v.credited_sen), 0) FROM visits v JOIN share_cards c ON c.id = v.card_id WHERE c.pet_id = ${card.pet_id})
@@ -89,6 +90,7 @@ export const GET = safe(async (req: Request) => {
     <p id="status" role="status">${offer}</p>
     <a class="btn" href="/pet/${esc(card.pet_id)}">Help fill ${name}'s bowl</a>
     <footer class="muted">FullBowl, a demo for PetFinder.my rescue pets. Stripe test mode: no real money moves.</footer>
+    ${process.env.VERCEL ? '<script type="module" src="/assets/botid-landing.js"></script>' : ''}
     <script src="${base}/a.js" data-t="${visit.token}" defer></script>`
   // Link previews (WhatsApp, Telegram, X…) show the pet's photo and the risk line.
   const og = { title: `Meet ${name}`, description: `${Math.round(100 * card.long_stay)}% chance of still waiting after 100 days. A visit helps ${name} get seen.`,

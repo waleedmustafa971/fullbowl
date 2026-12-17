@@ -9,7 +9,16 @@ interface Receipt {
 
 export default function Thanks() {
   const [params] = useSearchParams()
-  const id = params.get('session_id')
+  // The session id is kept for this tab only and removed from the address bar, so a copied or shared thank-you
+  // link does not carry it. (Managing a sponsorship also needs this browser's owner cookie: api/portal.ts.)
+  const [id] = useState(() => {
+    const fromUrl = params.get('session_id')
+    if (fromUrl) sessionStorage.setItem('fb_session', fromUrl)
+    return fromUrl ?? (params.get('cancelled') ? null : sessionStorage.getItem('fb_session'))
+  })
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('session_id')) window.history.replaceState(window.history.state, '', '/thanks')
+  }, [])
   const [r, setR] = useState<Receipt | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [portalBusy, setPortalBusy] = useState(false)
