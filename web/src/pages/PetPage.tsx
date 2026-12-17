@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import DonateBox from '../components/DonateBox'
 import ProgressBar from '../components/ProgressBar'
@@ -15,6 +15,16 @@ export default function PetPage() {
   const [raised, setRaised] = useState(0)
   const [sponsors, setSponsors] = useState(0)
   const [adoptedAt, setAdoptedAt] = useState<string | null>(null)
+  // Phones: the donate box sits below the story, so a bottom bar offers a jump to it until it is on screen.
+  const donateRef = useRef<HTMLElement | null>(null)
+  const [donateVisible, setDonateVisible] = useState(false)
+  const [donateEl, setDonateEl] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!donateEl) return
+    const io = new IntersectionObserver(([e]) => setDonateVisible(e.isIntersecting), { rootMargin: '0px 0px -30% 0px' })
+    io.observe(donateEl)
+    return () => io.disconnect()
+  }, [donateEl])
   useEffect(() => {
     if (!id) return
     fetch(`/api/ledger?pet=${encodeURIComponent(id)}`).then((r) => (r.ok ? r.json() : null))
@@ -30,7 +40,7 @@ export default function PetPage() {
   const next = pets.filter((p) => p.id !== pet.id && !gone.has(p.id)).sort((a, b) => b.longStay - a.longStay)[0]
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+    <div className="grid gap-8 pb-20 lg:grid-cols-[1fr_380px] lg:pb-0">
       <article>
         {params.get('cancelled') && (
           <p className="mb-4 rounded-lg bg-bowl-100 px-4 py-2 text-sm">Checkout cancelled. Nothing was charged.</p>
@@ -40,7 +50,7 @@ export default function PetPage() {
             {pet.photo && <img src={pet.photo} alt={`Photo of ${pet.name}`} className="h-full w-full object-cover" />}
           </div>
           <div>
-            <h1 className="text-3xl font-bold">{pet.name}</h1>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{pet.name}</h1>
             <p className="mt-1 text-ink/70">
               {pet.quantity > 1 ? `${pet.quantity} ${pet.type}s` : `${pet.gender} ${pet.type}`} · {ageLabel(pet.ageMonths)} · {pet.breed} · {pet.state}
             </p>
@@ -98,7 +108,7 @@ export default function PetPage() {
           </section>
         )}
       </article>
-      <aside className="lg:sticky lg:top-6 lg:self-start">
+      <aside id="donate" ref={(el) => { donateRef.current = el; setDonateEl(el) }} className="scroll-mt-20 lg:sticky lg:top-24 lg:self-start">
         {adoptedAt ? (
           <div className="rounded-2xl bg-white p-5 ring-1 ring-bowl-100">
             <h2 className="text-lg font-semibold">{pet.name} has found a home</h2>
@@ -107,6 +117,18 @@ export default function PetPage() {
           </div>
         ) : <DonateBox pet={pet} remainingRm={Math.max(0, pet.goalRm - raised)} />}
       </aside>
+      {!adoptedAt && !donateVisible && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-bowl-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(42,33,24,0.08)] backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">Fill {pet.name}'s bowl</p>
+              <p className="text-xs text-ink/60">{rm(Math.max(0, pet.goalRm - raised))} still needed</p>
+            </div>
+            <button type="button" onClick={() => donateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="shrink-0 rounded-xl bg-bowl-600 px-5 py-3 font-semibold text-white active:bg-bowl-700">Help now</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

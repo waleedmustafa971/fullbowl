@@ -6,7 +6,8 @@
 import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { CARD_ID, DWELL_MS, logRequest, RM, safe, sql, visitorHash, type RequestKind } from './_lib/server.js'
+import { CARD_ID, DWELL_MS, logRequest, originOf, RM, safe, sql, visitorHash, type RequestKind } from './_lib/server.js'
+import { logoMarkSvg } from '../src/lib/brand.js'
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
@@ -25,7 +26,8 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font:16px/1.5 Inter,system-ui
 main{max-width:520px;margin:0 auto;padding:24px 16px}img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:20px;background:#feeed6}
 h1{font-size:30px;margin:18px 0 4px}.risk{color:#a9510f;font-weight:600;margin:0}.muted{color:rgba(42,33,24,.65);font-size:14px}
 #status{margin:18px 0;padding:12px 14px;border-radius:12px;background:#feeed6}.btn{display:block;text-align:center;background:#d46d10;color:#fff;
-text-decoration:none;font-weight:600;padding:12px;border-radius:12px}footer{margin-top:24px}`
+text-decoration:none;font-weight:600;padding:14px;border-radius:12px}footer{margin-top:24px}
+.brand{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;color:#2a2118;text-decoration:none;font-weight:800;font-size:21px;letter-spacing:-.03em}.brand b{color:#d46d10}`
 
 const JS = `(()=>{const s=document.currentScript,t=s.dataset.t,out=document.getElementById('status');if(!t)return;
 let seen=0,last=document.visibilityState==='visible'?performance.now():null,done=false;
@@ -88,11 +90,20 @@ export const GET = safe(async (req: Request) => {
     <a class="btn" href="/pet/${esc(card.pet_id)}">Help fill ${name}'s bowl</a>
     <footer class="muted">FullBowl, a demo for PetFinder.my rescue pets. Stripe test mode: no real money moves.</footer>
     <script src="${base}/a.js" data-t="${visit.token}" defer></script>`
-  return respond(req, base, 'html', 200, page(`Meet ${name}`, body, `${base}/s.css`), 'text/html; charset=utf-8')
+  // Link previews (WhatsApp, Telegram, X…) show the pet's photo and the risk line.
+  const og = { title: `Meet ${name}`, description: `${Math.round(100 * card.long_stay)}% chance of still waiting after 100 days. A visit helps ${name} get seen.`,
+    image: `${originOf(req)}${base}/photo.jpg` }
+  return respond(req, base, 'html', 200, page(`Meet ${name}`, body, `${base}/s.css`, og), 'text/html; charset=utf-8')
 })
 
-function page(title: string, body: string, css?: string): string {
+// `title` and `og` values are already HTML-escaped by the caller.
+function page(title: string, body: string, css?: string, og?: { title: string; description: string; image: string }): string {
+  const meta = og ? `<meta property="og:type" content="website"><meta property="og:site_name" content="FullBowl">
+<meta property="og:title" content="${og.title}"><meta property="og:description" content="${og.description}"><meta property="og:image" content="${og.image}">
+<meta name="twitter:card" content="summary_large_image"><meta name="description" content="${og.description}">` : ''
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>${title} · FullBowl</title>${css ? `<link rel="stylesheet" href="${css}">` : ''}</head>
-<body><main>${body}</main></body></html>`
+<meta name="robots" content="noindex"><title>${title} · FullBowl</title><meta name="theme-color" content="#fff8ef">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">${meta}
+${css ? `<link rel="stylesheet" href="${css}">` : ''}</head>
+<body><main><a class="brand" href="/" aria-label="FullBowl home">${logoMarkSvg('#fff8ef', 32)}<span>Full<b>Bowl</b></span></a>${body}</main></body></html>`
 }

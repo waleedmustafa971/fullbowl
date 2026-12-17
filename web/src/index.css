@@ -9,7 +9,14 @@
   --color-bowl-600: #d46d10;
   --color-bowl-700: #a9510f;
   --color-ink: #2a2118;
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-body { @apply bg-bowl-50 text-ink antialiased; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+body { @apply bg-bowl-50 text-ink antialiased; -webkit-tap-highlight-color: transparent; }
+
+/* Phones: 16px form text stops iOS Safari zooming the page when a field is focused. Unlayered, so it beats
+   Tailwind's text-sm utilities without !important. */
+@media (max-width: 639px) {
+  input, select, textarea { font-size: 16px; }
+}

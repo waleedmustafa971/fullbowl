@@ -31,14 +31,14 @@ export default function ShelterTools({ pets, adopted, onChange }: { pets: Pet[];
       <p className="mt-1 text-sm text-ink/60">Record an adoption. Monthly sponsors of that pet roll over automatically. Requires the shelter key.</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <input type="password" autoComplete="off" placeholder="Shelter key" value={key} onChange={(e) => setKey(e.target.value)}
-          aria-label="Shelter key" className="rounded-lg px-3 py-2 ring-1 ring-bowl-200 focus:ring-bowl-500 focus:outline-none" />
+          aria-label="Shelter key" className="w-full min-w-0 rounded-lg px-3 py-2.5 ring-1 ring-bowl-200 focus:ring-bowl-500 focus:outline-none" />
         <select value={petId} onChange={(e) => setPetId(e.target.value)} aria-label="Pet"
-          className="rounded-lg bg-white px-3 py-2 ring-1 ring-bowl-200">
+          className="w-full min-w-0 rounded-lg bg-white px-3 py-2.5 ring-1 ring-bowl-200">
           <option value="">Choose a pet…</option>
           {open.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.type}, {p.state})</option>)}
         </select>
         <button disabled={!key || !petId || busy} onClick={markAdopted}
-          className="rounded-lg bg-bowl-600 px-4 py-2 font-semibold text-white disabled:opacity-50">
+          className="rounded-lg bg-bowl-600 px-4 py-2.5 font-semibold text-white disabled:opacity-50">
           {busy ? 'Saving…' : 'Mark adopted'}
         </button>
       </div>

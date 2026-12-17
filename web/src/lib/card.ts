@@ -1,6 +1,7 @@
 // Share-card renderer (canvas, on device). Used by Pawtrait Studio (a pet owner's own photo) and Missions
 // (a listed rescue pet, with a QR code to the sharer's personal link).
 import qrcode from 'qrcode-generator'
+import { drawLogoMark } from './brand'
 
 export interface CardSpec {
   image: CanvasImageSource
@@ -42,7 +43,7 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardSpec, scale = 1): voi
     g.beginPath(); g.arc(cx, cy, 82, 0, Math.PI * 2); g.fill()
     g.fillStyle = '#fff'
     g.textAlign = 'center'
-    g.font = '700 34px Inter, system-ui, sans-serif'
+    g.font = '700 34px "Inter Variable", Inter, system-ui, sans-serif'
     wrap(g, c.badge, 130).forEach((l, i, a) => g.fillText(l, cx, cy + 12 - (a.length - 1) * 19 + i * 38))
   }
 
@@ -51,28 +52,29 @@ export function drawCard(canvas: HTMLCanvasElement, c: CardSpec, scale = 1): voi
   let y = P + S + 56
   g.textAlign = 'left'
   g.fillStyle = ACCENT
-  g.font = '600 30px Inter, system-ui, sans-serif'
+  g.font = '600 30px "Inter Variable", Inter, system-ui, sans-serif'
   g.fillText(c.kicker, P, y)
   y += 58
   g.fillStyle = INK
-  g.font = '800 60px Inter, system-ui, sans-serif'
+  g.font = '800 60px "Inter Variable", Inter, system-ui, sans-serif'
   g.fillText(fit(g, c.title, textW), P, y)
-  g.font = '400 32px Inter, system-ui, sans-serif'
+  g.font = '400 32px "Inter Variable", Inter, system-ui, sans-serif'
   g.fillStyle = MUTED
   for (const line of c.lines.slice(0, 3)) { y += 42; g.fillText(fit(g, line, textW), P, y) }
 
   if (c.qrUrl) drawQr(g, c.qrUrl, CARD_W - P - 230, P + S + 24, 230)
 
   g.fillStyle = MUTED
-  g.font = '500 26px Inter, system-ui, sans-serif'
-  g.fillText(c.footer, P, CARD_H - 34)
+  g.font = '500 26px "Inter Variable", Inter, system-ui, sans-serif'
+  drawLogoMark(g, P - 2, CARD_H - 34 - 34, 44, BG)
+  g.fillText(fit(g, c.footer, S - 52), P + 52, CARD_H - 34)
 
   if (c.watermark) {
     g.save()
     g.translate(CARD_W / 2, P + S / 2)
     g.rotate(-Math.PI / 7)
     g.textAlign = 'center'
-    g.font = '800 92px Inter, system-ui, sans-serif'
+    g.font = '800 92px "Inter Variable", Inter, system-ui, sans-serif'
     g.fillStyle = 'rgba(255,255,255,0.55)'
     g.strokeStyle = 'rgba(42,33,24,0.25)'
     g.lineWidth = 3

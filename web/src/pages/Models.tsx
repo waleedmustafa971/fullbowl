@@ -24,7 +24,7 @@ function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) 
       <table className="w-full text-sm">
         <thead><tr className="text-left text-ink/50">{head.map((h) => <th key={h} className="py-1.5 pr-4 font-medium">{h}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => (
-          <tr key={i} className="border-t border-bowl-100">{r.map((c, j) => <td key={j} className={`py-1.5 pr-4 ${j ? 'tabular-nums' : ''}`}>{c}</td>)}</tr>
+          <tr key={i} className="border-t border-bowl-100">{r.map((c, j) => <td key={j} className={`py-1.5 pr-4 ${j ? 'whitespace-nowrap tabular-nums' : 'min-w-[9rem]'}`}>{c}</td>)}</tr>
         ))}</tbody>
       </table>
     </div>
@@ -62,7 +62,7 @@ export default function Models() {
 
   return (
     <article className="max-w-4xl">
-      <h1 className="text-3xl font-bold">How the models work</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">How the models work</h1>
       <p className="mt-2 text-ink/70">
         FullBowl uses three trained models, each validated on real labels that the model never saw, and one learning
         policy for suggested amounts that is tested in simulation and clearly marked as such (section 6). No synthetic

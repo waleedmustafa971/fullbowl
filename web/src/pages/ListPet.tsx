@@ -61,7 +61,7 @@ export default function ListPet() {
 
   return (
     <section>
-      <h1 className="text-3xl font-bold">List a pet</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">List a pet</h1>
       <p className="mt-2 max-w-3xl text-ink/70">
         Fill in the listing as a rescuer would. The adoption model runs <strong>in your browser</strong> and updates as you
         type: how long this pet is likely to wait, and what that wait will cost. Photos are scored on your device and never uploaded.
@@ -130,7 +130,7 @@ export default function ListPet() {
           </div>
         </form>
 
-        <aside className="lg:sticky lg:top-6 lg:self-start">
+        <aside className="lg:sticky lg:top-24 lg:self-start">
           <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-bowl-100">
             {photoUrl && <img src={photoUrl} alt="Uploaded pet" className="mb-4 aspect-square w-full rounded-xl object-cover" />}
             {status && <p className="mb-3 text-xs text-ink/60" aria-live="polite">{status}</p>}

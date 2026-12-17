@@ -107,7 +107,7 @@ export default function Missions() {
 
   return (
     <article>
-      <h1 className="text-3xl font-bold">Missions</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Missions</h1>
       <p className="mt-2 max-w-2xl text-ink/70">
         Help overlooked pets get seen. Share a pet with your own link: every <strong>verified human visit</strong>
         {pool ? <> unlocks <strong>{rm(pool.bountyRm)}</strong> for that pet from {pool.brand}</> : ' helps that pet get seen'}.

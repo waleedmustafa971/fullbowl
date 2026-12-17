@@ -186,7 +186,7 @@ export default function Studio() {
 
   return (
     <article>
-      <h1 className="text-3xl font-bold">Pawtrait Studio</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Pawtrait Studio</h1>
       <p className="mt-2 max-w-2xl text-ink/70">
         Add up to {MAX_PHOTOS} photos of your pet. The appeal model scores each one <strong>on this device</strong> (nothing is
         uploaded), picks the best cover, finds its best framing and makes a share card.

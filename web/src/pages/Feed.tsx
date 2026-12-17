@@ -21,7 +21,7 @@ export default function Feed() {
   return (
     <section>
       <div className="mb-6 max-w-3xl">
-        <h1 className="text-3xl font-bold">Overlooked pets</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Overlooked pets</h1>
         <p className="mt-2 text-ink/70">
           Sorted by how likely each pet is to wait <strong>more than 100 days</strong> for a home, as predicted by our
           adoption model. Each care goal is what that wait is expected to cost: food for the predicted stay plus missing
@@ -31,14 +31,14 @@ export default function Feed() {
       <div className="mb-4 flex gap-2" role="group" aria-label="Filter by species">
         {(['all', 'dog', 'cat'] as const).map((f) => (
           <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}
-            className={`rounded-full px-4 py-1.5 text-sm ${filter === f ? 'bg-bowl-600 text-white' : 'bg-white ring-1 ring-bowl-200'}`}>
+            className={`min-h-10 rounded-full px-4 text-sm ${filter === f ? 'bg-bowl-600 text-white' : 'bg-white ring-1 ring-bowl-200'}`}>
             {f === 'all' ? 'All' : f === 'dog' ? 'Dogs' : 'Cats'}
           </button>
         ))}
       </div>
       {error && <p className="text-red-700">Could not load pets: {error}</p>}
       {!pets && !error && <p className="text-ink/60">Loading…</p>}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         {shown.map((p) => <PetCard key={p.id} pet={p} raisedRm={raised.get(p.id) ?? 0} />)}
       </div>
       <p className="mt-8 text-xs text-ink/50">

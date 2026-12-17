@@ -1,0 +1,15 @@
+{
+  "name": "FullBowl: help overlooked rescue pets",
+  "short_name": "FullBowl",
+  "description": "Steady funding for overlooked rescue pets, with models trained on real adoption outcomes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff8ef",
+  "theme_color": "#d46d10",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

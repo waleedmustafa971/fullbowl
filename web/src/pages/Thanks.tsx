@@ -58,7 +58,7 @@ export default function Thanks() {
   const name = r.petName ?? 'this pet'
   if (r.mode === 'studio') return (
     <section className="mx-auto max-w-lg rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-bowl-100">
-      <h1 className="text-3xl font-bold">Card unlocked!</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Card unlocked!</h1>
       <p className="mt-3 text-lg">
         {rm((r.amountRm ?? 0) + (r.tipRm ?? 0))}: <strong>{rm(r.amountRm ?? 0)}</strong> goes to {name}, one of our most overlooked pets,
         and {rm(r.tipRm ?? 0)} keeps PetFinder.my running.
@@ -70,7 +70,7 @@ export default function Thanks() {
   )
   return (
     <section className="mx-auto max-w-lg rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-bowl-100">
-      <h1 className="text-3xl font-bold">Thank you!</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Thank you!</h1>
       <p className="mt-3 text-lg">
         You gave <strong>{rm(r.amountRm ?? 0)}</strong>{r.mode === 'monthly' && ' a month'} for {name}
         {r.matchRm ? <> and a sponsor matched <strong>{rm(r.matchRm)}</strong></> : null}.

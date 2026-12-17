@@ -7,9 +7,9 @@ import { rm } from '../lib/money'
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-2xl bg-white p-4 ring-1 ring-bowl-100">
-      <p className="text-xs uppercase tracking-wide text-ink/50">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+    <div className="rounded-2xl bg-white p-3 ring-1 ring-bowl-100 sm:p-4">
+      <p className="text-[11px] uppercase tracking-wide text-ink/50 sm:text-xs">{label}</p>
+      <p className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{value}</p>
       {note && <p className="mt-0.5 text-xs text-ink/50">{note}</p>}
     </div>
   )
@@ -25,10 +25,10 @@ export default function Dashboard() {
   if (!ledger) return <p className="text-ink/60">Loading ledger…</p>
   return (
     <section>
-      <h1 className="text-3xl font-bold">Shelter dashboard</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Shelter dashboard</h1>
       <p className="mt-2 max-w-3xl text-ink/70">Live from the donation ledger. Every figure comes from Stripe-confirmed (test-mode) payments.</p>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Donated" value={rm(ledger.donatedRm)} note={`${ledger.gifts} gift${ledger.gifts === 1 ? "" : "s"}`} />
         <Stat label="Matched by sponsors" value={rm(ledger.matchedRm)} />
         <Stat label="Released to rescuers" value={rm(ledger.settledToSheltersRm)} note="after 7-day hold" />
