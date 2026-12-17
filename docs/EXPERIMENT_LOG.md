@@ -230,8 +230,11 @@ rescuer-level bootstrap resamples.
 - Limit: no public data has several rated photos of the same pet, so ranking photos of one pet is untested.
 
 ## 2026-12-17: M4 prior-weight sensitivity (notebooks/m4_sensitivity.py → artifacts/m4_sensitivity.json), SYNTHETIC donors
-Prior weight 0/1/3/10/30 (deployed 3): mean share of oracle revenue 0.905–0.912 at 1,000 impressions and 0.933–0.940
-at 3,000; worst case 0.752–0.786 and 0.815–0.864. The result does not hinge on the prior.
+Prior weight 0/1/3/10/30 (deployed 3): mean share of oracle revenue 0.906–0.912 at 1,000 impressions and 0.935–0.940
+at 3,000; worst case 0.752–0.825 and 0.815–0.864. The result does not hinge on the prior.
+Fix found by the Kaggle reproduction run: with weight 0, an arm with no gifts had a 0/0 gift estimate, and the NaN made
+argmax always pick it. It now falls back to the prior amount; only the weight-0 rows changed (deployed weight 3 is
+identical, checked).
 
 ## 2026-12-17: Rescuer payouts and edge cases (web/tests/rescuers.test.ts, edge_server.test.ts, client_edge.test.ts)
 - Payout runs pay each released item once: three concurrent runs produce exactly one payout per rescuer; a re-run
@@ -239,3 +242,9 @@ at 3,000; worst case 0.752–0.786 and 0.815–0.864. The result does not hinge 
 - The adoption prediction works without the photo model; offline, server-error and no-WebAssembly cases are
   explained and retried; checkout, share and settlement refuse or handle missing, adopted and unlisted pets and
   empty or inactive sponsor pools.
+
+## 2026-12-17: End-to-end reproduction (notebooks/kaggle/fullbowl_kaggle.py, the public Kaggle notebook)
+Fresh clone of commit 6ef570d, competition data and verified Zenodo files only, CPU (12 threads). All 12 steps ran
+in 2 h 2 min (photo embedding 1 h 30 min of it; the notebook uses the GPU when Kaggle provides one). Every checked
+number matched the published artifact exactly (difference 0.0000): M2 RMSE 17.788 and Spearman 0.4715, duplicate-
+grouped RMSE 17.781, M2b ρ −0.2458, M1 QWK 0.4168, long-stay AUC 0.7713 and ECE 0.0102, M3 PR-AUC 0.8783, M4 0.9344.

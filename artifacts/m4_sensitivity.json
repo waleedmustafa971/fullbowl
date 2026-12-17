@@ -7,14 +7,14 @@
   {
    "prior_weight": 0,
    "impressions": 1000,
-   "mean_share_of_oracle": 0.9074,
-   "worst_share_of_oracle": 0.7642
+   "mean_share_of_oracle": 0.9068,
+   "worst_share_of_oracle": 0.8247
   },
   {
    "prior_weight": 0,
    "impressions": 3000,
-   "mean_share_of_oracle": 0.9333,
-   "worst_share_of_oracle": 0.8612
+   "mean_share_of_oracle": 0.9362,
+   "worst_share_of_oracle": 0.8638
   },
   {
    "prior_weight": 1,

@@ -59,6 +59,11 @@ bash tools/run_pipeline.sh     # M2, M1, appeal head + ONNX, demo catalogue
 bash tools/run_finish.sh       # M3, M4, parity fixtures and tests, evidence page, server catalogue
 ```
 
+Or in one notebook: `notebooks/kaggle/fullbowl_kaggle.ipynb` (the public Kaggle notebook; source in the `.py` next to
+it, converted with `tools/py2ipynb.py`). It clones this repository, links the attached competition data, downloads
+and checks the Zenodo logs, runs every model step and compares each headline number with `artifacts/`. On a fresh
+clone it reproduced all of them exactly, in about 2 hours on CPU (most of it photo embedding; faster on a Kaggle GPU).
+
 ## Data and third-party licenses
 
 - **Competition data** (PetFinder.my adoption prediction and Pawpularity): used under the competition's rules,

@@ -44,7 +44,8 @@ SEED = 20261216
 def choose(imp, conv, rev, rng):
     """Thompson step, vectorised over runs. imp/conv/rev: (runs, 2). Mirrors chooseArm() in askBandit.ts."""
     theta = rng.beta(1 + conv, 1 + np.maximum(0, imp - conv))
-    gift = (rev + GIFT_PRIOR_WEIGHT * PRIOR_GIFT) / (conv + GIFT_PRIOR_WEIGHT)
+    n = conv + GIFT_PRIOR_WEIGHT  # prior weight 0 and no gifts yet: no estimate, so use the prior amount
+    gift = np.where(n > 0, (rev + GIFT_PRIOR_WEIGHT * PRIOR_GIFT) / np.where(n > 0, n, 1), PRIOR_GIFT)
     return np.argmax(theta * gift, axis=1)  # ties: first arm, like the TS loop with a strict '>'
 
 
