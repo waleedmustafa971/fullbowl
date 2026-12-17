@@ -6,6 +6,9 @@ data/
 *.png
 !web/public/**/*.png
 !docs/**/*.png
+# writeup screenshots show competition photos: uploaded to Kaggle only, never committed (cover has none)
+docs/writeup/img/*.png
+!docs/writeup/img/cover.png
 # secrets
 .env
 .env.*

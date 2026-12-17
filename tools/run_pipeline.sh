@@ -7,7 +7,8 @@ export M2_BACKBONE="${M2_BACKBONE:-dinov2s_w8}" PYTHONIOENCODING=utf-8 HF_HUB_DI
 PY=.venv/Scripts/python.exe; [ -x "$PY" ] || PY=.venv/bin/python
 # FROM=4 bash tools/run_pipeline.sh resumes at step 4 (earlier steps' outputs must already exist)
 FROM="${FROM:-1}"
-step() { [ "${STEP%%_*}" -ge "$FROM" ] || return 0; echo "[$(date +%H:%M:%S)] $1"; shift; "$@" > "data/logs/pipeline_$STEP.log" 2>&1; }
+# A lettered step (1b_x) belongs to its number (1) for FROM.
+step() { local n="${STEP%%_*}"; n="${n%%[a-z]*}"; [ "$n" -ge "$FROM" ] || return 0; echo "[$(date +%H:%M:%S)] $1"; shift; "$@" > "data/logs/pipeline_$STEP.log" 2>&1; }
 STEP=1_m2_bakeoff;   step "M2 bake-off (embeds Pawpularity photos)" $PY -u notebooks/m2_appeal.py "clip_b32_q8,dinov2s_q8,$M2_BACKBONE"
 STEP=1b_m2_dedup;     step "M2 near-duplicates + error analysis" $PY -u notebooks/m2_dedup_errors.py
 STEP=2_m2b;          step "M2b cross-dataset validity (embeds adoption photos)" $PY -u notebooks/m2b_external_validity.py

@@ -29,3 +29,6 @@ jobs:
           npx tsx tests/session_parity.test.ts
           npx tsx tests/shield_redteam.test.ts
           npx tsx tests/client_edge.test.ts
+      - name: Writeup numbers match the published artifacts, within 1,500 words
+        working-directory: .
+        run: python3 tools/check_writeup.py

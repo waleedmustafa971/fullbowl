@@ -17,9 +17,10 @@ export interface PhotoModels {
 }
 export interface Models extends PhotoModels { need: GbmModel }
 
-/** What the first photo downloads, compressed, as measured by tools/measure_bytes.mjs (model 22.2 MB + ONNX Runtime
- *  WebAssembly 4.1 MB + its JavaScript 0.1 MB, brotli, 2026-12-17). Shown before anyone downloads it. */
-export const PHOTO_MODEL_MB = 27
+/** What the first photo downloads, compressed, as measured by web/scripts/measure_bytes.mjs: 26,243,088 bytes (model
+ *  22.0 MB + ONNX Runtime WebAssembly 4.1 MB + its JavaScript 0.1 MB, brotli, 2026-12-17). Shown before anyone downloads
+ *  it. tests/client_edge.test.ts checks it against artifacts/page_bytes.json. */
+export const PHOTO_MODEL_MB = 26
 
 async function getJson<T>(url: string): Promise<T> {
   const r = await fetch(url)

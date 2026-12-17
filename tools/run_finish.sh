@@ -15,6 +15,7 @@ STEP=11_fixtures;  step "Parity fixtures" $PY -u tools/dump_parity_fixtures.py
 STEP=12_tests_py;  step "TS == Python tests" bash -c "cd web && npx tsx tests/parity.test.ts && npx tsx tests/onnx_parity.test.ts && npx tsx tests/session_parity.test.ts && npx tsx tests/ask_bandit.test.ts && npx tsx tests/shield_redteam.test.ts"
 STEP=12b_cost;     step "Cost model: page bytes, function costs, prices" bash -c "cd web && npx vite build --manifest && node scripts/measure_bytes.mjs && npx tsx --env-file=.env.test.local scripts/measure_functions.ts && cd .. && $PY -u tools/cost_model.py"
 STEP=13_evidence;  step "Evidence for the models page" $PY -u tools/build_evidence.py
+STEP=13b_writeup;   step "Writeup numbers vs artifacts" $PY -u tools/check_writeup.py
 STEP=14_seed;      step "Seed server pet catalogue" bash -c "cd web && node --env-file=.env.local db/seed_pets.mjs"
 # Ledger tests run on the separate *_test database (web/.env.test.local; tests/_testdb.ts refuses anything else)
 STEP=15_tests_db;  step "Ledger tests" bash -c "cd web && for t in settle lifecycle missions abuse_v2 maintenance resilience rescuers edge_server; do npx tsx --env-file=.env.test.local tests/\$t.test.ts || exit 1; done"
