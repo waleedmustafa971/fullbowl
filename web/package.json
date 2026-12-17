@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "tsx tests/parity.test.ts && tsx tests/onnx_parity.test.ts && tsx tests/session_parity.test.ts && tsx tests/ask_bandit.test.ts && tsx tests/shield_redteam.test.ts && tsx --env-file=.env.test.local tests/settle.test.ts && tsx --env-file=.env.test.local tests/lifecycle.test.ts && tsx --env-file=.env.test.local tests/missions.test.ts && tsx --env-file=.env.test.local tests/abuse_v2.test.ts && tsx --env-file=.env.test.local tests/maintenance.test.ts && tsx --env-file=.env.test.local tests/resilience.test.ts",
+    "test": "tsx tests/client_edge.test.ts && tsx tests/parity.test.ts && tsx tests/onnx_parity.test.ts && tsx tests/session_parity.test.ts && tsx tests/ask_bandit.test.ts && tsx tests/shield_redteam.test.ts && tsx --env-file=.env.test.local tests/settle.test.ts && tsx --env-file=.env.test.local tests/lifecycle.test.ts && tsx --env-file=.env.test.local tests/missions.test.ts && tsx --env-file=.env.test.local tests/abuse_v2.test.ts && tsx --env-file=.env.test.local tests/maintenance.test.ts && tsx --env-file=.env.test.local tests/resilience.test.ts && tsx --env-file=.env.test.local tests/rescuers.test.ts && tsx --env-file=.env.test.local tests/edge_server.test.ts",
     "typecheck": "tsc -b"
   },
   "dependencies": {

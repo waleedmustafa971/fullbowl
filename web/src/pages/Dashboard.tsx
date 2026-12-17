@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProgressBar from '../components/ProgressBar'
+import PayoutAdmin from '../components/PayoutAdmin'
 import ShelterTools from '../components/ShelterTools'
 import { useLedger, usePets } from '../lib/pets'
 import { rm } from '../lib/money'
@@ -18,6 +19,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
 
 export default function Dashboard() {
   const [refresh, setRefresh] = useState(0)
+  const [shelterKey, setShelterKey] = useState(() => sessionStorage.getItem('shelterKey') ?? '')
   const ledger = useLedger(refresh)
   const { pets } = usePets()
   const byId = useMemo(() => new Map(pets?.map((p) => [p.id, p]) ?? []), [pets])
@@ -39,6 +41,7 @@ export default function Dashboard() {
         <Stat label="Active monthly sponsors" value={String(ledger.monthlySponsors)}
           note={`${ledger.sponsorshipRenewals} renewals · ${ledger.sponsorshipRollovers} rolled over on adoption`} />
         <Stat label="Tips to PetFinder.my" value={rm(ledger.platformTipsRm)} note="optional, donor-chosen" />
+        <Stat label="Sponsor platform fees" value={rm(ledger.sponsorFeesRm)} note="invoiced to sponsors on top of their pool spend" />
         <Stat label="Pawtrait Studio" value={rm(ledger.studioToPetsRm + ledger.studioToPlatformRm)}
           note={`${ledger.studioUnlocks} unlock${ledger.studioUnlocks === 1 ? '' : 's'} · half to pets, half to PetFinder.my`} />
         <Stat label="Verified mission visits" value={String(ledger.verifiedVisits)}
@@ -47,8 +50,13 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-10">
-        <ShelterTools pets={pets ?? []} adopted={new Set(ledger.adoptedPetIds)} onChange={() => setRefresh((n) => n + 1)} />
+        <ShelterTools pets={pets ?? []} adopted={new Set(ledger.adoptedPetIds)} onChange={() => setRefresh((n) => n + 1)}
+          shelterKey={shelterKey} setShelterKey={setShelterKey} />
       </div>
+      <div className="mt-4"><PayoutAdmin shelterKey={shelterKey} onChange={() => setRefresh((n) => n + 1)} /></div>
+      <p className="mt-3 text-sm text-ink/60">
+        Where each rescuer's money is (held, ready, paid): <Link to="/rescuers" className="underline underline-offset-2">For rescuers</Link>.
+      </p>
 
       <h2 className="mt-10 text-xl font-semibold">Sponsor match pools</h2>
       <div className="mt-3 space-y-3">
@@ -69,6 +77,11 @@ export default function Dashboard() {
             </div>
             <div className="mt-1"><ProgressBar value={p.bountySpentRm} max={p.bountyBudgetRm} /></div>
             <p className="mt-1 text-xs text-ink/50">{rm(p.bountyRm)} per verified visit. A separate budget, so bounties never reduce matching.</p>
+            <p className="mt-3 text-sm">
+              Invoiced to the sponsor: <strong className="tabular-nums">{rm(p.sponsorInvoicedRm)}</strong>{' '}
+              <span className="text-ink/60">= {rm(p.spentRm + p.bountySpentRm)} spent on pets + {p.platformFeePct}% platform fee ({rm(p.platformFeeRm)}).
+              Pets receive the full match and bounty.</span>
+            </p>
             {p.simulated && <p className="mt-2 text-xs text-ink/50">Simulated sponsor for the demo.</p>}
           </div>
         ))}

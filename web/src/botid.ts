@@ -6,5 +6,6 @@ initBotId({
   protect: [
     { path: '/api/checkout', method: 'POST' },
     { path: '/api/share', method: 'POST' },
+    { path: '/api/rescuers', method: 'POST' }, // rescuer applications
   ],
 })

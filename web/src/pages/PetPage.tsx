@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import DonateBox from '../components/DonateBox'
 import ProgressBar from '../components/ProgressBar'
-import { ageLabel, riskBand, useLedger, usePets } from '../lib/pets'
+import { ageLabel, riskBand, useLedger, usePets, useRescuers } from '../lib/pets'
+import { HOLD_DAYS } from '../lib/limits'
 import { rm } from '../lib/money'
 
 const SPEED = ['Same day', '1–7 days', '8–30 days', '31–90 days', '100+ days']
@@ -12,6 +13,7 @@ export default function PetPage() {
   const [params] = useSearchParams()
   const { pets, error } = usePets()
   const ledger = useLedger()
+  const rescuers = useRescuers()
   const [raised, setRaised] = useState(0)
   const [sponsors, setSponsors] = useState(0)
   const [adoptedAt, setAdoptedAt] = useState<string | null>(null)
@@ -107,6 +109,16 @@ export default function PetPage() {
             <p className="mt-1 whitespace-pre-line text-sm text-ink/80">{pet.description}</p>
           </section>
         )}
+        {rescuers?.get(pet.rescuer) && (() => {
+          const r = rescuers.get(pet.rescuer)!
+          return (
+            <p className="mt-6 rounded-xl bg-bowl-50 px-3 py-2 text-sm text-ink/70 ring-1 ring-bowl-100">
+              Listed by <strong>{r.name}</strong> ({r.kind === 'shelter' ? 'shelter' : 'individual rescuer'}, {r.state}).
+              Gifts go to this rescuer after a {HOLD_DAYS}-day hold, and only once PetFinder.my has verified them.{' '}
+              <Link to="/rescuers" className="underline underline-offset-2">How rescuers are paid</Link>
+            </p>
+          )
+        })()}
       </article>
       <aside id="donate" ref={(el) => { donateRef.current = el; setDonateEl(el) }} className="scroll-mt-20 lg:sticky lg:top-24 lg:self-start">
         {adoptedAt ? (

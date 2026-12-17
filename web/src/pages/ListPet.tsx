@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import ProgressBar from '../components/ProgressBar'
 import { careGoal, type CareCosts } from '../lib/careCost'
-import { embedPhoto, loadModels, needProba, scorePhoto, type Listing, type Models, type PhotoScores } from '../lib/models'
+import type { GbmModel } from '../lib/gbm'
+import { canRunPhotoModel, embedPhoto, loadNeed, loadPhotoModels, modelErrorMessage, needProba, PHOTO_MODEL_MB, scorePhoto,
+  type Listing, type PhotoScores } from '../lib/models'
 import { riskBand } from '../lib/pets'
 
 interface Labels { breeds: { dog: [number, string][]; cat: [number, string][] }; colors: [number, string][]; states: [number, string][] }
@@ -20,7 +23,9 @@ const input = 'w-full rounded-lg bg-white px-3 py-2 ring-1 ring-bowl-200 focus:r
 
 export default function ListPet() {
   const [l, setL] = useState<Listing>(START)
-  const [models, setModels] = useState<Models | null>(null)
+  const [need, setNeed] = useState<GbmModel | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [costs, setCosts] = useState<CareCosts | null>(null)
   const [labels, setLabels] = useState<Labels | null>(null)
   const [status, setStatus] = useState('')
@@ -29,51 +34,69 @@ export default function ListPet() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    fetch('/models/care_costs.json').then((r) => r.json()).then(setCosts)
-    fetch('/models/labels.json').then((r) => r.json()).then(setLabels)
-    loadModels(setStatus).then((m) => { setModels(m); setStatus('') }, (e) => setStatus(`Could not load models: ${e}`))
-  }, [])
+    // The adoption model and its tables (about 1 MB) load now; the photo model only when a photo is added.
+    let live = true
+    const get = (u: string) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${u}: ${r.status}`))))
+    Promise.all([loadNeed(), get('/models/care_costs.json'), get('/models/labels.json')]).then(([n, c, lb]) => {
+      if (live) { setNeed(n); setCosts(c); setLabels(lb); setLoadError(null) }
+    }, () => { if (live) setLoadError(modelErrorMessage('adoption')) })
+    return () => { live = false }
+  }, [attempt])
 
   const set = <K extends keyof Listing>(k: K) => (v: Listing[K]) => setL((p) => ({ ...p, [k]: v }))
   const num = (k: keyof Listing) => (e: { target: { value: string } }) => set(k)(Number(e.target.value) as never)
 
   async function onPhoto(file: File | undefined) {
-    if (!file || !models) return
+    if (!file) return
     setBusy(true)
+    let models
+    try { models = await loadPhotoModels(setStatus) } catch {
+      setStatus(`${modelErrorMessage('photo')} The prediction below still works without a photo.`); setBusy(false); return
+    }
     if (photoUrl) URL.revokeObjectURL(photoUrl)
     setPhotoUrl(URL.createObjectURL(file))
     try {
       const t0 = performance.now()
       const s = scorePhoto(models, await embedPhoto(models, file))
       setPhoto(s); setStatus(`Photo scored on your device in ${Math.round(performance.now() - t0)} ms. It was not uploaded.`)
-    } catch (e) { setStatus(`Could not read that image: ${e}`) } finally { setBusy(false) }
+    } catch { setStatus('This browser could not read that image. Try a JPEG or PNG.') } finally { setBusy(false) }
   }
 
   const result = useMemo(() => {
-    if (!models || !costs) return null
-    const proba = needProba(models, l, photo)
-    const noPhoto = needProba(models, { ...l, PhotoAmt: 0 }, null)
+    if (!need || !costs) return null
+    const proba = needProba(need, l, photo)
+    const noPhoto = needProba(need, { ...l, PhotoAmt: 0 }, null)
     return { proba, goal: careGoal(l, proba, costs), noPhotoLong: noPhoto[4] }
-  }, [models, costs, l, photo])
+  }, [need, costs, l, photo])
 
   const breeds = labels ? labels.breeds[l.Type === 1 ? 'dog' : 'cat'] : []
   const opt = (pairs: [number, string][]) => pairs.map(([v, n]) => <option key={v} value={v}>{n}</option>)
 
   return (
     <section>
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">List a pet</h1>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Preview a listing</h1>
       <p className="mt-2 max-w-3xl text-ink/70">
         Fill in the listing as a rescuer would. The adoption model runs <strong>in your browser</strong> and updates as you
         type: how long this pet is likely to wait, and what that wait will cost. Photos are scored on your device and never uploaded.
+      </p>
+      <p className="mt-2 max-w-3xl rounded-xl bg-bowl-50 px-3 py-2 text-sm text-ink/70 ring-1 ring-bowl-100">
+        This is the advice PetFinder.my would show while a rescuer writes a listing. Nothing here is saved or published:
+        real listings are created on PetFinder.my, and FullBowl funding follows them to{' '}
+        <Link to="/rescuers" className="underline underline-offset-2">verified rescuers</Link>.
       </p>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_400px]">
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
           <div className="sm:col-span-2">
             <Field label="Photo (first photo of the listing)">
-              <input type="file" accept="image/*" disabled={!models || busy} onChange={(e) => onPhoto(e.target.files?.[0])}
+              <input type="file" accept="image/*" disabled={busy || !canRunPhotoModel()} onChange={(e) => onPhoto(e.target.files?.[0])}
                 className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-bowl-600 file:px-4 file:py-2 file:text-white disabled:opacity-50" />
             </Field>
+            <p className="mt-1 text-xs text-ink/55">
+              {canRunPhotoModel()
+                ? `The first photo downloads the ${PHOTO_MODEL_MB} MB photo model once (cached afterwards). On mobile data, Wi-Fi is kinder.`
+                : modelErrorMessage('photo')}
+            </p>
           </div>
           <Field label="Name"><input className={input} value={l.Name} onChange={(e) => set('Name')(e.target.value)} /></Field>
           <Field label="Species">
@@ -134,7 +157,13 @@ export default function ListPet() {
           <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-bowl-100">
             {photoUrl && <img src={photoUrl} alt="Uploaded pet" className="mb-4 aspect-square w-full rounded-xl object-cover" />}
             {status && <p className="mb-3 text-xs text-ink/60" aria-live="polite">{status}</p>}
-            {!result ? <p className="text-ink/60">Loading models…</p> : (() => {
+            {loadError ? (
+              <div role="alert" className="text-sm">
+                <p className="text-red-700">{loadError}</p>
+                <button type="button" onClick={() => { setLoadError(null); setAttempt((n) => n + 1) }}
+                  className="mt-2 rounded-lg px-3 py-1.5 font-semibold ring-1 ring-bowl-300">Try again</button>
+              </div>
+            ) : !result ? <p className="text-ink/60">Loading the adoption model…</p> : (() => {
               const risk = riskBand(result.proba[4])
               return (
                 <>

@@ -2,8 +2,8 @@ import { useState } from 'react'
 import type { Pet } from '../lib/pets'
 
 /** Shelter-only actions. The key is checked server-side (constant-time); judges receive it privately. */
-export default function ShelterTools({ pets, adopted, onChange }: { pets: Pet[]; adopted: Set<string>; onChange: () => void }) {
-  const [key, setKey] = useState(() => sessionStorage.getItem('shelterKey') ?? '')
+export default function ShelterTools({ pets, adopted, onChange, shelterKey: key, setShelterKey: setKey }:
+  { pets: Pet[]; adopted: Set<string>; onChange: () => void; shelterKey: string; setShelterKey: (k: string) => void }) {
   const [petId, setPetId] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)

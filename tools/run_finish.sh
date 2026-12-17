@@ -16,5 +16,5 @@ STEP=12_tests_py;  step "TS == Python tests" bash -c "cd web && npx tsx tests/pa
 STEP=13_evidence;  step "Evidence for the models page" $PY -u tools/build_evidence.py
 STEP=14_seed;      step "Seed server pet catalogue" bash -c "cd web && node --env-file=.env.local db/seed_pets.mjs"
 # Ledger tests run on the separate *_test database (web/.env.test.local; tests/_testdb.ts refuses anything else)
-STEP=15_tests_db;  step "Ledger tests" bash -c "cd web && for t in settle lifecycle missions abuse_v2 maintenance resilience; do npx tsx --env-file=.env.test.local tests/\$t.test.ts || exit 1; done"
+STEP=15_tests_db;  step "Ledger tests" bash -c "cd web && for t in settle lifecycle missions abuse_v2 maintenance resilience rescuers edge_server; do npx tsx --env-file=.env.test.local tests/\$t.test.ts || exit 1; done"
 echo "[$(date +%H:%M:%S)] finish done"; grep -h PASS data/logs/pipeline_1[25]_*.log

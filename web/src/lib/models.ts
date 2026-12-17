@@ -3,45 +3,79 @@
 // Nothing leaves the browser: the photo is decoded, embedded and scored locally.
 import * as ort from 'onnxruntime-web'
 export { ort }
-import { loadGbm, predictRaw, softmax, type GbmModel } from './gbm'
-import { loadSquare, squareFrom, toTensor, SIZE, type Crop, type Norm } from './preprocess'
+import { loadGbm, predictRaw, softmax, type GbmModel } from './gbm.js'
+import { loadSquare, squareFrom, toTensor, SIZE, type Crop, type Norm } from './preprocess.js'
 
 interface LinearHead { w: number[]; b: number; onnx?: string; mean?: [number, number, number]; std?: [number, number, number]; percentiles?: number[] }
 
-export interface Models {
+/** The photo model: one ONNX file plus two small linear heads. Needs WebAssembly. */
+export interface PhotoModels {
   session: ort.InferenceSession
   appeal: LinearHead
   photo: LinearHead
-  need: GbmModel
+}
+export interface Models extends PhotoModels { need: GbmModel }
+
+/** Download size of the photo model (public/models/*.onnx), shown before anyone downloads it. */
+export const PHOTO_MODEL_MB = 25
+
+async function getJson<T>(url: string): Promise<T> {
+  const r = await fetch(url)
+  if (!r.ok) throw new Error(`${url}: ${r.status}`)
+  return r.json() as Promise<T>
 }
 
-let loading: Promise<Models> | null = null
-export function loadModels(onProgress?: (msg: string) => void): Promise<Models> {
-  return (loading ??= (async () => {
-    onProgress?.('Loading the photo model (24 MB, cached after the first visit)…')
-    const appeal = await fetch('/models/appeal_head.json').then((r) => r.json() as Promise<LinearHead>)
-    const [session, photo, need] = await Promise.all([
+/** True when this browser can run the ONNX photo model at all. */
+export const canRunPhotoModel = () => typeof WebAssembly === 'object' && typeof WebAssembly.instantiate === 'function'
+
+// Two independent loads: the adoption model (1 MB, no WebAssembly) works even when the photo model cannot load,
+// so a listing without a photo is always scored. A failed load is forgotten, so the next attempt retries.
+let needLoading: Promise<GbmModel> | null = null
+export function loadNeed(): Promise<GbmModel> {
+  return (needLoading ??= loadGbm('/models/need_engine.json').catch((e) => { needLoading = null; throw e }))
+}
+
+let photoLoading: Promise<PhotoModels> | null = null
+export function loadPhotoModels(onProgress?: (msg: string) => void): Promise<PhotoModels> {
+  if (!canRunPhotoModel()) return Promise.reject(new Error('WebAssembly unavailable'))
+  return (photoLoading ??= (async () => {
+    onProgress?.(`Loading the photo model (${PHOTO_MODEL_MB} MB, cached after the first time)…`)
+    const appeal = await getJson<LinearHead>('/models/appeal_head.json')
+    const [session, photo] = await Promise.all([
       ort.InferenceSession.create(appeal.onnx!, { executionProviders: ['wasm'] }),
-      fetch('/models/need_photo_head.json').then((r) => r.json() as Promise<LinearHead>),
-      loadGbm('/models/need_engine.json'),
+      getJson<LinearHead>('/models/need_photo_head.json'),
     ])
-    return { session, appeal, photo, need }
-  })().catch((e) => { loading = null; throw e }))
+    return { session, appeal, photo }
+  })().catch((e) => { photoLoading = null; throw e }))
+}
+
+export async function loadModels(onProgress?: (msg: string) => void): Promise<Models> {
+  const [p, need] = await Promise.all([loadPhotoModels(onProgress), loadNeed()])
+  return { ...p, need }
+}
+
+/** What to tell a person when a model did not load: the likely cause and what to do, never a stack trace. */
+export function modelErrorMessage(what: 'photo' | 'adoption' = 'photo'): string {
+  if (what === 'photo' && !canRunPhotoModel())
+    return 'This browser cannot run the on-device photo model (WebAssembly is unavailable). Try a recent Chrome, Edge, Firefox or Safari.'
+  if (typeof navigator !== 'undefined' && navigator.onLine === false)
+    return `You are offline, so the ${what} model could not be downloaded. Reconnect and try again.`
+  return `The ${what} model could not be loaded. Check your connection and try again.`
 }
 
 const dot = (w: number[], x: Float32Array) => { let s = 0; for (let i = 0; i < w.length; i++) s += w[i] * x[i]; return s }
 
 /** CLS token concatenated with the mean of the patch tokens (embed.pool, "cls_mean"). */
-export async function embedPhoto(m: Models, file: Blob): Promise<Float32Array> {
+export async function embedPhoto(m: PhotoModels, file: Blob): Promise<Float32Array> {
   return embedSquare(m, await loadSquare(file))
 }
 
 /** Embed one square crop of an already decoded image (Pawtrait Studio scores several crops per photo). */
-export function embedCrop(m: Models, bmp: ImageBitmap, crop: Crop): Promise<Float32Array> {
+export function embedCrop(m: PhotoModels, bmp: ImageBitmap, crop: Crop): Promise<Float32Array> {
   return embedSquare(m, squareFrom(bmp, crop))
 }
 
-async function embedSquare(m: Models, sq: Float64Array): Promise<Float32Array> {
+async function embedSquare(m: PhotoModels, sq: Float64Array): Promise<Float32Array> {
   const norm: Norm = { mean: m.appeal.mean!, std: m.appeal.std! }
   const x = toTensor(sq, norm)
   const out = await m.session.run({ pixel_values: new ort.Tensor('float32', x, [1, 3, SIZE, SIZE]) })
@@ -58,7 +92,7 @@ async function embedSquare(m: Models, sq: Float64Array): Promise<Float32Array> {
 }
 
 export interface PhotoScores { appeal: number; appealPct: number; photoScore: number }
-export function scorePhoto(m: Models, e: Float32Array): PhotoScores {
+export function scorePhoto(m: PhotoModels, e: Float32Array): PhotoScores {
   const appeal = dot(m.appeal.w, e) + m.appeal.b
   const p = m.appeal.percentiles ?? []
   let pct = 0
@@ -75,7 +109,7 @@ export interface Listing {
   Name: string; Description: string
 }
 
-export function needProba(m: Models, l: Listing, photo: PhotoScores | null): number[] {
+export function needProba(need: GbmModel, l: Listing, photo: PhotoScores | null): number[] {
   const derived: Record<string, number> = {
     is_mixed: l.Breed1 === 307 || (l.Breed2 !== 0 && l.Breed2 !== l.Breed1) ? 1 : 0,
     has_name: l.Name.trim() ? 1 : 0,
@@ -83,6 +117,6 @@ export function needProba(m: Models, l: Listing, photo: PhotoScores | null): num
     appeal: photo ? photo.appeal : NaN,
     photo_score: photo ? photo.photoScore : NaN,
   }
-  const x = m.need.features.map((f) => (f in derived ? derived[f] : (l as unknown as Record<string, number>)[f]))
-  return softmax(predictRaw(m.need, x))
+  const x = need.features.map((f) => (f in derived ? derived[f] : (l as unknown as Record<string, number>)[f]))
+  return softmax(predictRaw(need, x))
 }

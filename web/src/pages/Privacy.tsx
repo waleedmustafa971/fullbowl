@@ -1,12 +1,13 @@
 // What FullBowl stores, why, and for how long. Kept in step with db/schema.sql and api/cron.ts (RETENTION).
 const ROWS: [string, string, string][] = [
-  ['Your photos (List a pet, Pawtrait Studio)', 'Never uploaded. Decoded and scored by the model inside your browser.', 'Not stored'],
+  ['Your photos (Preview a listing, Pawtrait Studio)', 'Never uploaded. Decoded and scored by the model inside your browser.', 'Not stored'],
   ['Card details', 'Entered on Stripe\'s own checkout page; FullBowl never sees them. Stripe test mode: no real money moves.', 'Stripe only'],
   ['Gifts and Studio unlocks', 'Amount, pet, time and the Stripe session id, so every ringgit is accounted for on the ledger.', 'Kept (ledger)'],
   ['Network and browser hash', 'A salted one-way hash of your network (first three parts of the IP address) and browser name. Used only for abuse limits: daily caps, the bot shield, checkout rate limits. Raw IP addresses are never stored.', '14 days in the request log'],
   ['Mission visits', 'Which share link was visited, the hash above, and whether the visit unlocked a bounty, plus the session features the bot model scored (audit trail).', 'Kept if a bounty was decided; 30 days otherwise'],
   ['Owner cookie (fb_owner)', 'A random value set when you start a checkout, stored only as a hash. It lets this browser, and only this browser, manage a monthly sponsorship.', '1 year, in your browser'],
-  ['Vercel BotID', 'An invisible browser check by our host Vercel on checkout, share-link and visit requests, to tell people from scripts.', 'Per request'],
+  ['Rescuer applications', 'A display name, shelter or individual, and state. Contact details are refused by the form; verification documents are checked by PetFinder.my staff outside FullBowl and never uploaded here. The network hash above limits spam applications.', 'Kept while the rescuer is active'],
+  ['Vercel BotID', 'An invisible browser check by our host Vercel on checkout, share-link, rescuer-application and visit requests, to tell people from scripts.', 'Per request'],
 ]
 
 export default function Privacy() {

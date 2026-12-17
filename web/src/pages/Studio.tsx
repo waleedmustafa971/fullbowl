@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { drawCard, download, type CardSpec } from '../lib/card'
-import { embedCrop, loadModels, scorePhoto, type Models } from '../lib/models'
+import { canRunPhotoModel, embedCrop, loadPhotoModels, modelErrorMessage, PHOTO_MODEL_MB, scorePhoto, type PhotoModels } from '../lib/models'
 import { framings } from '../lib/framing'
 import { centerCrop, decode, type Crop } from '../lib/preprocess'
 
@@ -22,7 +22,7 @@ interface Evidence { pairwise: number; nPhotos: number }
 const topPct = (pct: number) => Math.max(1, 100 - pct)
 
 export default function Studio() {
-  const [models, setModels] = useState<Models | null>(null)
+  const [models, setModels] = useState<PhotoModels | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [photos, setPhotos] = useState<Photo[]>([])
   const [busy, setBusy] = useState(false)
@@ -55,9 +55,9 @@ export default function Studio() {
   const scored = photos.filter((p) => p.pct !== undefined)
   const best = useMemo(() => scored.reduce<Photo | null>((a, p) => (!a || p.appeal! > a.appeal! ? p : a), null), [scored])
 
-  async function getModels(): Promise<Models> {
+  async function getModels(): Promise<PhotoModels> {
     if (models) return models
-    const m = await loadModels(setStatus)
+    const m = await loadPhotoModels(setStatus)
     setModels(m)
     return m
   }
@@ -85,8 +85,8 @@ export default function Studio() {
         setPhotos((ps) => ps.map((p) => (p.key === added[i].key ? { ...p, ...patch } : p)))
       }
       setStatus(null)
-    } catch (e) {
-      setStatus(`Could not load the photo model: ${(e as Error).message}`)
+    } catch {
+      setStatus(modelErrorMessage('photo'))
       const failed = new Set(added.map((a) => a.key))
       setPhotos((ps) => ps.map((p) => (failed.has(p.key) && p.pct === undefined ? { ...p, error: 'Not scored: the model did not load.' } : p)))
     } finally {
@@ -200,6 +200,9 @@ export default function Studio() {
               onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
           </label>
           <span className="text-sm text-ink/60">{photos.length}/{MAX_PHOTOS} photos</span>
+          {!photos.length && !status && <span className="w-full text-xs text-ink/55">{canRunPhotoModel()
+            ? `The first photo downloads the ${PHOTO_MODEL_MB} MB photo model once (cached afterwards). On mobile data, Wi-Fi is kinder.`
+            : modelErrorMessage('photo')}</span>}
           {status && <span className="text-sm text-ink/70" role="status">{status}</span>}
         </div>
 
@@ -301,7 +304,7 @@ export default function Studio() {
             )}
             {unlocked && <p className="mt-4 text-sm text-green-800">Unlocked. Thank you for helping an overlooked pet!</p>}
             <p className="mt-6 text-sm text-ink/70">
-              Listing a rescue pet? Use your best photo as the cover on <Link to="/list" className="underline">List a pet</Link>,
+              Listing a rescue pet? Use your best photo as the cover on <Link to="/list" className="underline">Preview a listing</Link>,
               and share a listed pet's free mission card from <Link to="/missions" className="underline">Missions</Link>.
             </p>
           </div>

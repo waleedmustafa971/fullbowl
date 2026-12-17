@@ -22,3 +22,6 @@ export const MATCH_LIMITS = { perNetworkPerDay: 3 }
 
 /** Days a gift or bounty is held before it counts as released to the rescuer (fraud and chargeback window). */
 export const HOLD_DAYS = 7
+
+/** Rescuer applications per network per day (spam guard; staff review every application). */
+export const RESCUER_LIMITS = { applicationsPerNetworkPerDay: 3 }

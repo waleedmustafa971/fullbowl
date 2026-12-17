@@ -11,6 +11,8 @@ from PIL import Image, ImageOps
 ROOT = os.environ.get("FULLBOWL_ROOT", "D:/PetFinder")
 sys.path.insert(0, f"{ROOT}/src")
 from fullbowl.care_cost import care_goal, load_costs  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from add_rescuers import rescuer_key, roster  # noqa: E402
 
 ADO = f"{ROOT}/data/comp/petfinder-adoption-prediction"
 OUT = f"{ROOT}/web/public/demo"
@@ -79,7 +81,7 @@ for _, r in pick.iterrows():
     g = care_goal(r.to_dict(), proba, C)
     b1, b2 = breeds.get(r.Breed1, "Mixed breed"), breeds.get(r.Breed2)
     pets.append({
-        "id": r.PetID, "name": re.sub(r"\s*[(\[].*?[)\]]", "", r.Name).strip().title()[:30] or r.Name.strip()[:30], "type": "dog" if r.Type == 1 else "cat",
+        "id": r.PetID, "rescuer": rescuer_key(r.RescuerID), "name": re.sub(r"\s*[(\[].*?[)\]]", "", r.Name).strip().title()[:30] or r.Name.strip()[:30], "type": "dog" if r.Type == 1 else "cat",
         "ageMonths": int(r.Age), "gender": {1: "male", 2: "female"}.get(r.Gender, "group"),
         "quantity": int(r.Quantity),
         "breed": b1 if not b2 or b2 == b1 else f"{b1} × {b2}",
@@ -91,6 +93,7 @@ for _, r in pick.iterrows():
     })
 
 json.dump(pets, open(f"{OUT}/pets.json", "w", encoding="utf8"), ensure_ascii=False, indent=0)
+json.dump(roster(pets, te[["PetID", "RescuerID"]]), open(f"{OUT}/rescuers.json", "w", encoding="utf8"), indent=0)
 goals = [p["goalRm"] for p in pets]
 print(f"wrote {len(pets)} pets; goal RM median {int(np.median(goals))}, range {min(goals)}–{max(goals)}")
 # Photos of pets that left the catalogue are deleted so they are not deployed.

@@ -17,6 +17,8 @@ model runs in the visitor's browser, so the site costs close to nothing to keep 
 | M3 Abuse Shield | Rules + a model trained on real labelled bot sessions decide which visits count | `notebooks/m3_abuse_shield.py`, `web/api/_lib/abuseShield.ts` |
 | M4 Ask policy | Thompson sampling over suggested donation amounts (the simulation is synthetic and labelled so) | `notebooks/m4_bandit_sim.py`, `web/api/ask.ts` |
 | Ledger | Stripe Checkout (test mode), signed idempotent webhook, Neon Postgres ledger | `web/api/stripe-webhook.ts`, `web/api/_lib/settle.ts`, `web/db/schema.sql` |
+| Rescuers and payouts | Rescuers opt in; staff verify a 4-item checklist; a 7-day hold, then payout runs that pay each item once (simulated); public statement and CSV | `web/api/rescuers.ts`, `web/api/payouts.ts`, `web/api/_lib/payouts.ts`, `web/src/pages/Rescuers.tsx` |
+| Sponsor revenue | Brand pools fund matches and bounties from separate budgets; a platform fee is invoiced on top, so pets keep the full match | `web/api/ledger.ts`, `web/src/pages/Dashboard.tsx` |
 
 Every reported number, with its script and date, is in [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md);
 the machine-readable results are in `artifacts/`.

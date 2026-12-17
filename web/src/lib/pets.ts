@@ -21,6 +21,8 @@ export interface Pet {
   expectedDays: number
   goalRm: number
   goalItems: [string, number][]
+  /** pseudonymous rescuer id (public/demo/rescuers.json) */
+  rescuer: string
 }
 
 let cache: Promise<Pet[]> | null = null
@@ -40,13 +42,14 @@ export function usePets() {
 
 export interface PetFunding { petId: string; raisedRm: number; gifts: number }
 export interface Ledger {
-  donatedRm: number; matchedRm: number; platformTipsRm: number; settledToSheltersRm: number; gifts: number
+  donatedRm: number; matchedRm: number; platformTipsRm: number; settledToSheltersRm: number; gifts: number; sponsorFeesRm: number
   monthlySponsors: number; sponsorshipRenewals: number; sponsorshipRollovers: number
   verifiedVisits: number; botVisitsBlocked: number; missionBountiesRm: number
   studioUnlocks: number; studioToPetsRm: number; studioToPlatformRm: number
   pools: {
     brand: string; budgetRm: number; spentRm: number; bountyRm: number; bountyBudgetRm: number; bountySpentRm: number
     dailyMatchCapRm: number; matchRatio: number; perGiftCapRm: number; simulated: boolean
+    platformFeePct: number; platformFeeRm: number; sponsorInvoicedRm: number
   }[]
   byPet: PetFunding[]
   adoptedPetIds: string[]
@@ -69,4 +72,26 @@ export function riskBand(p: number): { label: string; tone: string } {
   if (p >= 0.5) return { label: 'High risk of a long wait', tone: 'bg-red-100 text-red-800' }
   if (p >= 0.3) return { label: 'Likely to wait a while', tone: 'bg-amber-100 text-amber-800' }
   return { label: 'Likely adopted soon', tone: 'bg-emerald-100 text-emerald-800' }
+}
+
+export interface RescuerRow {
+  rescuerId: string | null; name: string; kind: string; state: string; status: string; demo: boolean; pets: number
+  heldRm: number; releasableRm: number; awaitingRm: number; paidRm: number; payouts: number
+}
+export interface Payouts {
+  totals: { heldRm: number; releasableRm: number; awaitingRm: number; paidRm: number }
+  rescuers: RescuerRow[]
+  recentPayouts: { id: number; rescuerId: string; name: string; amountRm: number; items: number; status: string; at: string }[]
+}
+
+export interface Rescuer { id: string; name: string; kind: 'shelter' | 'individual'; state: string; listings: number }
+let rescuerCache: Promise<Map<string, Rescuer>> | null = null
+/** The demo rescuers (pseudonyms of the dataset's rescuer ids), by id. */
+export function useRescuers(): Map<string, Rescuer> | null {
+  const [m, setM] = useState<Map<string, Rescuer> | null>(null)
+  useEffect(() => {
+    (rescuerCache ??= fetch('/demo/rescuers.json').then((r) => r.ok ? r.json() : []).then((a: Rescuer[]) => new Map(a.map((x) => [x.id, x]))))
+      .then(setM, () => setM(new Map()))
+  }, [])
+  return m
 }

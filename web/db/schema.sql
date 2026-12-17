@@ -190,3 +190,39 @@ CREATE INDEX IF NOT EXISTS donations_network ON donations (network_hash, paid_at
 ALTER TABLE donations ADD COLUMN IF NOT EXISTS owner_hash TEXT;
 -- Retention job (api/cron.ts) deletes request_log rows by age.
 CREATE INDEX IF NOT EXISTS request_log_ts ON request_log (ts);
+
+-- v4 rescuers and payouts (2026-12-17) ---------------------------------------------------------------------------
+-- FullBowl is an add-on to PetFinder.my, where rescuers already have accounts. A rescuer opts in to receive FullBowl
+-- funds; PetFinder.my staff verify a short checklist before any money is released. Only verified rescuers are paid.
+CREATE TABLE IF NOT EXISTS rescuers (
+  id              TEXT        PRIMARY KEY,              -- demo: "r" + pseudonym of the dataset RescuerID; applicants: "a" + random
+  name            TEXT        NOT NULL,
+  kind            TEXT        NOT NULL CHECK (kind IN ('shelter', 'individual')),
+  state           TEXT        NOT NULL,
+  status          TEXT        NOT NULL DEFAULT 'applied' CHECK (status IN ('applied', 'verified', 'suspended')),
+  checks          JSONB       NOT NULL DEFAULT '{}'::jsonb,  -- verification checklist items confirmed by staff
+  demo            BOOLEAN     NOT NULL DEFAULT false,   -- seeded from the dataset; verification is simulated
+  network_hash    TEXT,                                 -- applicant's network (rate limit); never a raw IP
+  applied_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  verified_at     TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS rescuers_network ON rescuers (network_hash, applied_at);
+ALTER TABLE pets ADD COLUMN IF NOT EXISTS rescuer_id TEXT REFERENCES rescuers(id);
+
+-- A payout batches every released item (gift + match, or mission bounty) of one rescuer. Each item points at its
+-- payout, so no item can be paid twice. In the demo payouts are simulated: no money moves.
+CREATE TABLE IF NOT EXISTS payouts (
+  id              BIGSERIAL   PRIMARY KEY,
+  rescuer_id      TEXT        NOT NULL REFERENCES rescuers(id),
+  amount_sen      INTEGER     NOT NULL CHECK (amount_sen > 0),
+  gifts_sen       INTEGER     NOT NULL DEFAULT 0,
+  matches_sen     INTEGER     NOT NULL DEFAULT 0,
+  bounties_sen    INTEGER     NOT NULL DEFAULT 0,
+  items           INTEGER     NOT NULL,
+  status          TEXT        NOT NULL DEFAULT 'simulated' CHECK (status IN ('simulated', 'sent')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (amount_sen = gifts_sen + matches_sen + bounties_sen)
+);
+CREATE INDEX IF NOT EXISTS payouts_rescuer ON payouts (rescuer_id, created_at);
+ALTER TABLE donations ADD COLUMN IF NOT EXISTS payout_id BIGINT REFERENCES payouts(id);
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS payout_id BIGINT REFERENCES payouts(id);

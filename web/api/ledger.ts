@@ -1,5 +1,6 @@
 // GET /api/ledger            -> platform totals, per-pet funding and adoption status (feed + dashboard)
 // GET /api/ledger?pet=ID     -> one pet: raised so far (gifts + matches), sponsors, adoption status
+import { sponsorFeeSen } from './_lib/payouts.js'
 import { bad, getPet, json, RM, safe, sql } from './_lib/server.js'
 
 export const GET = safe(async (req: Request) => {
@@ -40,7 +41,7 @@ export const GET = safe(async (req: Request) => {
       COALESCE(SUM(credited_sen) FILTER (WHERE settle_after <= now()), 0)::int AS bounties_settled
     FROM visits`
   const pools = await sql`SELECT brand, budget_sen, spent_sen, bounty_sen, bounty_budget_sen, bounty_spent_sen, daily_match_cap_sen,
-      match_ratio, per_gift_cap_sen, simulated FROM match_pools WHERE active ORDER BY id`
+      match_ratio, per_gift_cap_sen, platform_fee_bp, simulated FROM match_pools WHERE active ORDER BY id`
   // every funded pet (the catalogue is small); the feed shows each card's progress from this list
   // gifts, matches, Studio shares and mission bounties all count toward a pet's care goal
   const byPet = await sql`SELECT pet_id, SUM(sen)::int AS raised, SUM(gifts)::int AS gifts FROM (
@@ -49,15 +50,18 @@ export const GET = safe(async (req: Request) => {
       SELECT c.pet_id, v.credited_sen, 0 FROM visits v JOIN share_cards c ON c.id = v.card_id WHERE v.verdict = 'credited'
     ) x GROUP BY pet_id ORDER BY raised DESC`
   const adopted = await sql`SELECT id FROM pets WHERE adopted_at IS NOT NULL`
+  const fee = (p: Record<string, any>) => sponsorFeeSen(p.spent_sen, p.bounty_spent_sen, p.platform_fee_bp)
   return json({
     donatedRm: RM(t.donated), matchedRm: RM(t.matched), platformTipsRm: RM(t.tips),
     settledToSheltersRm: RM(t.settled + v.bounties_settled), gifts: t.gifts,
+    sponsorFeesRm: RM(pools.reduce((s, p) => s + fee(p), 0)),
     studioUnlocks: t.studio_n, studioToPetsRm: RM(t.studio_pets), studioToPlatformRm: RM(t.studio_platform),
     monthlySponsors: sp.active, sponsorshipRenewals: sp.renewals, sponsorshipRollovers: sp.rollovers,
     verifiedVisits: v.credited, botVisitsBlocked: v.blocked, missionBountiesRm: RM(v.bounties),
     pools: pools.map((p) => ({ brand: p.brand, budgetRm: RM(p.budget_sen), spentRm: RM(p.spent_sen), bountyRm: RM(p.bounty_sen),
       bountyBudgetRm: RM(p.bounty_budget_sen), bountySpentRm: RM(p.bounty_spent_sen), dailyMatchCapRm: RM(p.daily_match_cap_sen),
-      matchRatio: Number(p.match_ratio), perGiftCapRm: RM(p.per_gift_cap_sen), simulated: p.simulated })),
+      matchRatio: Number(p.match_ratio), perGiftCapRm: RM(p.per_gift_cap_sen), simulated: p.simulated,
+      platformFeePct: p.platform_fee_bp / 100, platformFeeRm: RM(fee(p)), sponsorInvoicedRm: RM(p.spent_sen + p.bounty_spent_sen + fee(p)) })),
     byPet: byPet.map((p) => ({ petId: p.pet_id, raisedRm: RM(p.raised), gifts: p.gifts })),
     adoptedPetIds: adopted.map((a) => a.id as string),
   })

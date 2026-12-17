@@ -6,7 +6,7 @@ import { checkBotId } from 'botid/server'
 
 export const sql = neon(process.env.DATABASE_URL!)
 /** Transaction-scoped advisory locks: they serialise the few writes whose limits must be exact under concurrency. */
-export const LOCKS = { settle: 7301001, bounty: 7301002 }
+export const LOCKS = { settle: 7301001, bounty: 7301002, payout: 7301003 }
 
 let _stripe: Stripe | null = null
 export function stripe(): Stripe {

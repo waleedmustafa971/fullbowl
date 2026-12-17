@@ -12,13 +12,15 @@ import Privacy from './pages/Privacy'
 const ListPet = lazy(() => import('./pages/ListPet'))
 const Studio = lazy(() => import('./pages/Studio'))
 const Missions = lazy(() => import('./pages/Missions'))
+const Rescuers = lazy(() => import('./pages/Rescuers'))
 
 const NAV: { to: string; label: string; hint: string; page: ComponentType }[] = [
   { to: '/', label: 'Overlooked pets', hint: 'Pets most likely to wait longest', page: Feed },
-  { to: '/list', label: 'List a pet', hint: 'Predict the wait and the care goal', page: ListPet },
+  { to: '/list', label: 'Preview a listing', hint: 'Predict the wait and the care goal', page: ListPet },
   { to: '/studio', label: 'Pawtrait Studio', hint: 'Best photo and a share card', page: Studio },
   { to: '/missions', label: 'Missions', hint: 'Share links that help pets get seen', page: Missions },
   { to: '/dashboard', label: 'Shelter dashboard', hint: 'Live donation ledger', page: Dashboard },
+  { to: '/rescuers', label: 'For rescuers', hint: 'Get verified, see where the money is', page: Rescuers },
   { to: '/models', label: 'How the models work', hint: 'Data, tests and honest numbers', page: Models },
 ]
 
@@ -42,7 +44,7 @@ function Header() {
         <Link to="/" aria-label="FullBowl home" className="rounded-lg focus-visible:outline-2 focus-visible:outline-bowl-500">
           <Logo size={34} bg="#fff" />
         </Link>
-        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end
               className={({ isActive }) => `rounded-full px-3 py-1.5 text-sm transition ${isActive
@@ -53,14 +55,14 @@ function Header() {
         </nav>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-menu"
           aria-label={open ? 'Close menu' : 'Open menu'}
-          className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-ink hover:bg-bowl-50 lg:hidden">
+          className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-xl text-ink hover:bg-bowl-50 xl:hidden">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
           </svg>
         </button>
       </div>
       {open && (
-        <nav id="mobile-menu" aria-label="Main" className="border-t border-bowl-100 bg-white lg:hidden">
+        <nav id="mobile-menu" aria-label="Main" className="border-t border-bowl-100 bg-white xl:hidden">
           <ul className="mx-auto max-w-6xl px-2 py-2">
             {NAV.map((n) => (
               <li key={n.to}>
