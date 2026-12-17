@@ -10,9 +10,11 @@ Z=data/external/zenodo_bots
 [ -f $Z/requests.parquet ] || { STEP=09_zenodo; step "Parse Zenodo raw bot logs" $PY -I -u tools/zenodo_parse.py; }
 [ -f web/api/_lib/abuse_shield.json ] || { STEP=10_m3; step "M3 Abuse Shield (sessions, labels, CV, export)" $PY -u notebooks/m3_abuse_shield.py; }
 [ -f artifacts/m4_bandit_sim.json ] || { STEP=10_m4; step "M4 ask-policy simulation" $PY -u notebooks/m4_bandit_sim.py; }
+[ -f artifacts/m4_sensitivity.json ] || { STEP=10_m4s; step "M4 prior sensitivity" bash -c "cd notebooks && ../$PY -u m4_sensitivity.py"; }
 STEP=11_fixtures;  step "Parity fixtures" $PY -u tools/dump_parity_fixtures.py
 STEP=12_tests_py;  step "TS == Python tests" bash -c "cd web && npx tsx tests/parity.test.ts && npx tsx tests/onnx_parity.test.ts && npx tsx tests/session_parity.test.ts && npx tsx tests/ask_bandit.test.ts && npx tsx tests/shield_redteam.test.ts"
 STEP=13_evidence;  step "Evidence for the models page" $PY -u tools/build_evidence.py
 STEP=14_seed;      step "Seed server pet catalogue" bash -c "cd web && node --env-file=.env.local db/seed_pets.mjs"
-STEP=15_tests_db;  step "Ledger tests" bash -c "cd web && npx tsx --env-file=.env.local tests/settle.test.ts && npx tsx --env-file=.env.local tests/lifecycle.test.ts && npx tsx --env-file=.env.local tests/missions.test.ts"
+# Ledger tests run on the separate *_test database (web/.env.test.local; tests/_testdb.ts refuses anything else)
+STEP=15_tests_db;  step "Ledger tests" bash -c "cd web && for t in settle lifecycle missions abuse_v2 maintenance resilience; do npx tsx --env-file=.env.test.local tests/\$t.test.ts || exit 1; done"
 echo "[$(date +%H:%M:%S)] finish done"; grep -h PASS data/logs/pipeline_1[25]_*.log

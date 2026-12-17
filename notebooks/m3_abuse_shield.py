@@ -158,7 +158,8 @@ for sid in pick:
                 "features": [None if np.isnan(v) else float(v) for v in X.loc[sid].values],
                 "score": float(final.predict_proba(X.loc[[sid]])[:, 1][0])})
 os.makedirs(f"{ROOT}/data/fixtures", exist_ok=True)
-json.dump(fix, open(f"{ROOT}/data/fixtures/session_parity.json", "w"))
+# tracked fixture (Zenodo 3477932 sessions, CC BY 4.0; web/tests/fixtures/README.md), so CI can run the parity test
+json.dump(fix, open(f"{ROOT}/web/tests/fixtures/session_parity.json", "w"))
 
 json.dump({"version": 2, "match": match, "n_sessions": int(len(y)), "robot_share": round(float(y.mean()), 4),
            "n_ips": int(len(np.unique(groups))), "features": FEATURES, "cv": cvres, "deployed_threshold": at_thr,

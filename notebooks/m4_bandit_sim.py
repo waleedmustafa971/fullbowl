@@ -134,8 +134,7 @@ def main():
         rev = np.array([[st[a][2] for a in NAMES]] * 200_000, float)
         fx.append({"stats": [{"arm": a, "impressions": st[a][0], "conversions": st[a][1], "revenueRm": st[a][2]} for a in NAMES],
                    "p_high": float((choose(imp, conv, rev, frng) == 1).mean())})
-    (ROOT / "data" / "fixtures").mkdir(parents=True, exist_ok=True)
-    (ROOT / "data" / "fixtures" / "bandit_choice.json").write_text(json.dumps(fx, indent=1))
+    (ROOT / "web" / "tests" / "fixtures" / "bandit_choice.json").write_text(json.dumps(fx, indent=1))
 
     out = {
         "synthetic": True,

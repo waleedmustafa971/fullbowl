@@ -1,0 +1,87 @@
+[
+ {
+  "stats": [
+   {
+    "arm": "a10-20-50",
+    "impressions": 0,
+    "conversions": 0,
+    "revenueRm": 0
+   },
+   {
+    "arm": "a20-50-100",
+    "impressions": 0,
+    "conversions": 0,
+    "revenueRm": 0
+   }
+  ],
+  "p_high": 0.799635
+ },
+ {
+  "stats": [
+   {
+    "arm": "a10-20-50",
+    "impressions": 40,
+    "conversions": 3,
+    "revenueRm": 60
+   },
+   {
+    "arm": "a20-50-100",
+    "impressions": 40,
+    "conversions": 1,
+    "revenueRm": 50
+   }
+  ],
+  "p_high": 0.56019
+ },
+ {
+  "stats": [
+   {
+    "arm": "a10-20-50",
+    "impressions": 200,
+    "conversions": 10,
+    "revenueRm": 230
+   },
+   {
+    "arm": "a20-50-100",
+    "impressions": 200,
+    "conversions": 6,
+    "revenueRm": 330
+   }
+  ],
+  "p_high": 0.794615
+ },
+ {
+  "stats": [
+   {
+    "arm": "a10-20-50",
+    "impressions": 500,
+    "conversions": 30,
+    "revenueRm": 640
+   },
+   {
+    "arm": "a20-50-100",
+    "impressions": 20,
+    "conversions": 0,
+    "revenueRm": 0
+   }
+  ],
+  "p_high": 0.576505
+ },
+ {
+  "stats": [
+   {
+    "arm": "a10-20-50",
+    "impressions": 1,
+    "conversions": 1,
+    "revenueRm": 20
+   },
+   {
+    "arm": "a20-50-100",
+    "impressions": 0,
+    "conversions": 0,
+    "revenueRm": 0
+   }
+  ],
+  "p_high": 0.73436
+ }
+]

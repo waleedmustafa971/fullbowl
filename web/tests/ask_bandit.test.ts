@@ -1,6 +1,6 @@
 // The live ask policy (api/_lib/askBandit.ts) must behave like the one simulated in notebooks/m4_bandit_sim.py:
 // its Beta sampler has the right moments, and for the same arm statistics it picks each arm with the same
-// probability as the Python policy (fixture: data/fixtures/bandit_choice.json). Run: npx tsx tests/ask_bandit.test.ts
+// probability as the Python policy (fixture: tests/fixtures/bandit_choice.json). Run: npx tsx tests/ask_bandit.test.ts
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { chooseArm, sampleBeta, type ArmStats } from '../api/_lib/askBandit.js'
@@ -20,7 +20,7 @@ for (const [a, b] of [[1, 1], [2, 9], [31, 471], [7, 2]]) {
 }
 
 const fx: { stats: ArmStats[]; p_high: number }[] =
-  JSON.parse(readFileSync(new URL('../../data/fixtures/bandit_choice.json', import.meta.url), 'utf8'))
+  JSON.parse(readFileSync(new URL('./fixtures/bandit_choice.json', import.meta.url), 'utf8'))
 let worst = 0
 for (const f of fx) {
   const n = 100_000

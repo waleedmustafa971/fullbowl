@@ -7,7 +7,7 @@ import { FEATURES, sessionFeatures, type Req } from '../api/_lib/sessionFeatures
 import { predictRaw, sigmoid, type GbmModel } from '../src/lib/gbm.js'
 
 const fx: { reqs: Req[]; features: (number | null)[]; score: number }[] =
-  JSON.parse(readFileSync(new URL('../../data/fixtures/session_parity.json', import.meta.url), 'utf8'))
+  JSON.parse(readFileSync(new URL('./fixtures/session_parity.json', import.meta.url), 'utf8'))
 const model: GbmModel = JSON.parse(readFileSync(new URL('../api/_lib/abuse_shield.json', import.meta.url), 'utf8'))
 assert.deepEqual(model.features, [...FEATURES])
 

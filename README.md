@@ -27,11 +27,23 @@ the machine-readable results are in `artifacts/`.
 cd web
 npm install
 npm run dev        # http://localhost:5173 (serves web/api/* too)
-npm test           # parity, ONNX, bandit, red-team and ledger tests (ledger tests need web/.env.local)
+npm test           # 11 suites: parity, ONNX, bandit, red team, ledger, abuse v2, maintenance, resilience
 ```
 
-`web/.env.local` needs `DATABASE_URL`, `STRIPE_SECRET_KEY` (a `sk_test_` key), `HASH_SALT` and `SHELTER_DEMO_KEY`;
-production also needs `STRIPE_WEBHOOK_SECRET`. Create the tables with `node --env-file=.env.local db/migrate.mjs`.
+`web/.env.local` needs `DATABASE_URL`, `STRIPE_SECRET_KEY` (a `sk_test_` key), `HASH_SALT` and `SHELTER_DEMO_KEY`.
+Production also needs `STRIPE_WEBHOOK_SECRET` and `CRON_SECRET` (daily maintenance job, `api/cron.ts`).
+Create the tables with `node --env-file=.env.local db/migrate.mjs`.
+
+### Tests
+
+The ledger tests write to Postgres, so they use a **separate database**. `web/.env.test.local` holds the same
+variables as `.env.local`, with `DATABASE_URL` pointing at a database whose name ends in `_test`. `tests/_testdb.ts`
+refuses to run against anything else. Set up that database once with
+`node --env-file=.env.test.local db/migrate.mjs && node --env-file=.env.test.local db/seed_pets.mjs`.
+
+CI (`.github/workflows/ci.yml`) runs lint, the typecheck, the build and the tests whose fixtures can be published.
+The fixtures are in `web/tests/fixtures/`. The parity tests need fixtures derived from the competition data, which
+may not be redistributed, so they run locally after the pipeline below.
 
 The demo catalogue (`web/public/demo/`) and the ONNX model (`web/public/models/*.onnx`) are **not in git**:
 they are derived from competition data, which may not be redistributed. Build them with the pipeline below.

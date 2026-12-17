@@ -1,0 +1,30 @@
+# Lint, typecheck, build and the tests whose inputs can be published. Tests that need the PetFinder.my competition
+# data (parity, ONNX parity) or the ledger database run locally: see README "Tests".
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - name: Tests with publishable fixtures
+        run: |
+          npx tsx tests/ask_bandit.test.ts
+          npx tsx tests/session_parity.test.ts
+          npx tsx tests/shield_redteam.test.ts
