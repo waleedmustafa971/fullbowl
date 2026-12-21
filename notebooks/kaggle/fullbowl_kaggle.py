@@ -47,9 +47,15 @@ if not os.environ.get("FB_SKIP_INSTALL"):
     pins = [p for p in pins if p and not p.startswith("kaggle==")]
     if gpu:
         pins = [p.replace("onnxruntime==", "onnxruntime-gpu==") for p in pins]
-    if subprocess.run([PY, "-m", "pip", "install", "-q", *pins]).returncode:  # no GPU build at that version
+    # pip's warnings about Kaggle's own preinstalled tools (which this pipeline does not use) print only on failure
+    def pip(args):
+        r = subprocess.run([PY, "-m", "pip", "install", "-q", *args], capture_output=True, text=True)
+        if r.returncode:
+            print(r.stdout[-3000:], r.stderr[-3000:])
+        return r.returncode
+    if pip(pins):  # no GPU build at that version: the newest onnxruntime-gpu (only the photo embedding uses it)
         pins = [p.split("==")[0] if p.startswith("onnxruntime-gpu==") else p for p in pins]
-        subprocess.run([PY, "-m", "pip", "install", "-q", *pins], check=True)
+        assert pip(pins) == 0, "package install failed"
     if gpu:
         os.environ["FULLBOWL_EMBED_GPU"] = "1"
 print("GPU embedding:", os.environ.get("FULLBOWL_EMBED_GPU") == "1")
@@ -185,3 +191,14 @@ for name, get, tol in CHECKS:
     print(f"{name:<46}{p:>12.4f}{r:>12.4f}{r - p:>+10.4f}  {'ok' if good else 'OUTSIDE TOLERANCE ' + str(tol)}")
 assert ok, "a reproduced number is outside its tolerance"
 print("\nREPRODUCED: every headline number matches the published results within tolerance.")
+
+# %% [markdown]
+# ## Clean up the output
+# The competition rules do not allow redistributing the data, so everything derived from it is deleted from this
+# notebook's output: the git-ignored files (photo embeddings, per-pet predictions, the links to the inputs, the
+# downloaded logs and model weights). What stays is the repository with its regenerated `artifacts/` and figures.
+
+# %%
+r = subprocess.run(["git", "clean", "-fdX"], cwd=WORK, capture_output=True, text=True, check=True)
+print(f"removed {len(r.stdout.splitlines())} git-ignored files and folders, e.g.:", *r.stdout.splitlines()[:8], sep="\n  ")
+print(subprocess.run(["git", "status", "--short"], cwd=WORK, capture_output=True, text=True).stdout or "artifacts unchanged")
