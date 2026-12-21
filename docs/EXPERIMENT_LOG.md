@@ -244,7 +244,7 @@ identical, checked).
   empty or inactive sponsor pools.
 
 ## 2026-12-17: End-to-end reproduction (notebooks/kaggle/fullbowl_kaggle.py, the public Kaggle notebook)
-Fresh clone of commit 6ef570d, competition data and verified Zenodo files only, CPU (12 threads). All 12 steps ran
+Fresh clone of commit 455a591, competition data and verified Zenodo files only, CPU (12 threads). All 12 steps ran
 in 2 h 2 min (photo embedding 1 h 30 min of it; the notebook uses the GPU when Kaggle provides one). Every checked
 number matched the published artifact exactly (difference 0.0000): M2 RMSE 17.788 and Spearman 0.4715, duplicate-
 grouped RMSE 17.781, M2b ρ −0.2458, M1 QWK 0.4168, long-stay AUC 0.7713 and ECE 0.0102, M3 PR-AUC 0.8783, M4 0.9344.
