@@ -37,7 +37,7 @@ export default function ListPet() {
   useEffect(() => {
     // The adoption model and its tables (about 1 MB) load now; the photo model only when a photo is added.
     let live = true
-    const get = (u: string) => fetch(u).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${u}: ${r.status}`))))
+    const get = (u: string) => fetch(u, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${u}: ${r.status}`))))
     Promise.all([loadNeed(), get('/models/care_costs.json'), get('/models/labels.json')]).then(([n, c, lb]) => {
       if (live) { setNeed(n); setCosts(c); setLabels(lb); setLoadError(null) }
     }, () => { if (live) setLoadError(modelErrorMessage('adoption')) })

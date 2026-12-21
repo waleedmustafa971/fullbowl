@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import ErrorBoundary from './components/ErrorBoundary'
 import { Logo, LogoMark } from './components/Logo'
 import Dashboard from './pages/Dashboard'
 import Models from './pages/Models'
@@ -98,10 +99,12 @@ function Footer() {
 }
 
 export default function App() {
+  const { pathname } = useLocation()
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8">
+        <ErrorBoundary key={pathname}>
         <Suspense fallback={<p className="text-ink/60">Loading…</p>}>
         <Routes>
           {NAV.map(({ to, page: Page }) => (
@@ -112,6 +115,7 @@ export default function App() {
           <Route path="/privacy" element={<Privacy />} />
         </Routes>
         </Suspense>
+        </ErrorBoundary>
       </main>
       <Footer />
     </div>

@@ -29,7 +29,7 @@ export interface Pet {
 
 let cache: Promise<Pet[]> | null = null
 export function loadPets(): Promise<Pet[]> {
-  return (cache ??= fetch('/demo/pets.json').then((r) => {
+  return (cache ??= fetch('/demo/pets.json', { cache: 'no-cache' }).then((r) => {
     if (!r.ok) throw new Error(`pets.json ${r.status}`)
     return r.json() as Promise<Pet[]>
   }))
@@ -104,7 +104,7 @@ let rescuerCache: Promise<Map<string, Rescuer>> | null = null
 export function useRescuers(): Map<string, Rescuer> | null {
   const [m, setM] = useState<Map<string, Rescuer> | null>(null)
   useEffect(() => {
-    (rescuerCache ??= fetch('/demo/rescuers.json').then((r) => r.ok ? r.json() : []).then((a: Rescuer[]) => new Map(a.map((x) => [x.id, x]))))
+    (rescuerCache ??= fetch('/demo/rescuers.json', { cache: 'no-cache' }).then((r) => r.ok ? r.json() : []).then((a: Rescuer[]) => new Map(a.map((x) => [x.id, x]))))
       .then(setM, () => setM(new Map()))
   }, [])
   return m

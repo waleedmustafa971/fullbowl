@@ -67,7 +67,7 @@
       ]
     },
     {
-      "source": "/models/(.*)",
+      "source": "/models/(.*)\\.onnx",
       "headers": [
         {
           "key": "Cache-Control",
@@ -76,7 +76,25 @@
       ]
     },
     {
-      "source": "/demo/(.*)",
+      "source": "/models/(.*)\\.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/demo/(.*)\\.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/demo/pets/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

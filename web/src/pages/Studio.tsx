@@ -39,7 +39,7 @@ export default function Studio() {
   const preview = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
-    fetch('/models/evidence.json').then((r) => r.json()).then((e) => {
+    fetch('/models/evidence.json', { cache: 'no-cache' }).then((r) => r.json()).then((e) => {
       const deployed = e.appeal.bakeoff.find((r: { model: string }) => r.model.endsWith('(deployed)'))
       setEv({ pairwise: deployed.pairwise_acc, nPhotos: e.transfer.n })
     }).catch(() => setEv(null))

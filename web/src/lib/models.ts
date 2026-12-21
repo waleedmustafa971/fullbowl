@@ -32,7 +32,7 @@ export const photoModelNotice = () =>
   `Each photo then takes about ${PHOTO_SECONDS.laptop} s on a laptop and ${PHOTO_SECONDS.phone} s on a slower phone.`
 
 async function getJson<T>(url: string): Promise<T> {
-  const r = await fetch(url)
+  const r = await fetch(url, { cache: 'no-cache' }) // always revalidate: a stale copy from an older deploy can break the page
   if (!r.ok) throw new Error(`${url}: ${r.status}`)
   return r.json() as Promise<T>
 }

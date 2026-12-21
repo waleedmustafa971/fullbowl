@@ -55,7 +55,7 @@ export function softmax(z: number[]): number[] {
 export const sigmoid = (z: number) => 1 / (1 + Math.exp(-z))
 
 export async function loadGbm(url: string): Promise<GbmModel> {
-  const res = await fetch(url)
+  const res = await fetch(url, { cache: 'no-cache' })
   if (!res.ok) throw new Error(`model fetch failed: ${url} (${res.status})`)
   return res.json()
 }

@@ -37,7 +37,7 @@ export default function Models() {
   const [ev, setEv] = useState<Ev | null>(null)
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
-    fetch('/models/evidence.json').then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then(setEv, (e) => setErr(String(e)))
+    fetch('/models/evidence.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then(setEv, (e) => setErr(String(e)))
   }, [])
   if (err) return <p className="text-red-700">Could not load the evidence file ({err}).</p>
   if (!ev) return <p className="text-ink/60">Loading…</p>
