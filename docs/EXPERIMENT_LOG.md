@@ -320,3 +320,15 @@ Every result below is produced by the pipeline and lands in artifacts/; the writ
   kennel photos are fine (Nakamura et al. 2020), plain temperament words (Nakamura et al. 2019), photos (our data).
   The voice tip flags a first-person description as it is typed. Test: listing_tips.
 
+
+## 2026-12-21: Kaggle rerun with the newest packages missed one number; the notebook now installs the pinned ones
+- The Kaggle notebook installed the newest packages, not requirements.txt. 12 of 13 checks matched, but the long-stay
+  ECE came out 0.0194 against the published 0.0102 (tolerance 0.003). On Kaggle it was a real shift, not noise:
+  calibration slope 1.13, and the test against perfect calibration had p < 0.002 (published: p = 0.148). Even the
+  tabular logistic baseline moved (QWK 0.2649 published, 0.2559 there), and it uses neither LightGBM nor photos, so
+  the cause is the data and fitting libraries, not the GPU embedding (the M2 numbers matched to 4 decimals).
+- A local rerun of m1_need_engine.py with the pinned versions gave the published ladder exactly, and an out-of-fold
+  probability file byte-identical to the one behind the published calibration. The published numbers stand.
+- Fixes: requirements.txt now also pins pandas 3.1.2 and matplotlib 3.11.2 (both were used, neither was pinned); the
+  notebook installs requirements.txt (onnxruntime-gpu of the same version on GPU) and prints the versions it ran with.
+  Tolerances are unchanged.

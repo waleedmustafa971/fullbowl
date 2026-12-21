@@ -38,15 +38,25 @@ published = {p.name: json.loads(p.read_text(encoding="utf8")) for p in Path("art
 print("published results loaded:", len(published), "files")
 
 # %%
-# Packages missing from the Kaggle image. requirements.txt pins the versions the published numbers were made with;
-# here the latest compatible ones are installed, so numbers are compared within a tolerance at the end.
+# The exact versions the published numbers were made with (requirements.txt). The Kaggle image ships other versions,
+# and they change the results: a first run with them moved the long-stay calibration error from 0.010 to 0.019.
+# On GPU, onnxruntime-gpu of the same version replaces onnxruntime for the photo embedding.
 if not os.environ.get("FB_SKIP_INSTALL"):
     gpu = shutil.which("nvidia-smi") is not None
-    pkgs = ["lightgbm", "onnx", "huggingface_hub", "pyarrow", "onnxruntime-gpu" if gpu else "onnxruntime"]
-    subprocess.run([PY, "-m", "pip", "install", "-q", *pkgs], check=True)
+    pins = [l.split("#")[0].strip() for l in Path("requirements.txt").read_text(encoding="utf8").splitlines()]
+    pins = [p for p in pins if p and not p.startswith("kaggle==")]
+    if gpu:
+        pins = [p.replace("onnxruntime==", "onnxruntime-gpu==") for p in pins]
+    if subprocess.run([PY, "-m", "pip", "install", "-q", *pins]).returncode:  # no GPU build at that version
+        pins = [p.split("==")[0] if p.startswith("onnxruntime-gpu==") else p for p in pins]
+        subprocess.run([PY, "-m", "pip", "install", "-q", *pins], check=True)
     if gpu:
         os.environ["FULLBOWL_EMBED_GPU"] = "1"
 print("GPU embedding:", os.environ.get("FULLBOWL_EMBED_GPU") == "1")
+print(subprocess.run([PY, "-c", "import sys, lightgbm, numpy, pandas, scipy, sklearn, matplotlib, pyarrow; "
+                      "print('python', sys.version.split()[0], *(f'{m.__name__} {m.__version__}' for m in "
+                      "(lightgbm, numpy, pandas, scipy, sklearn, matplotlib, pyarrow)), sep=' | ')"],
+                     capture_output=True, text=True).stdout.strip())
 
 # %%
 # Put the Kaggle inputs where the scripts expect them (data/comp/<competition>), wherever Kaggle mounted them.
@@ -135,7 +145,7 @@ for step in STEPS:
 # %% [markdown]
 # ## Reproduced vs published
 # Each headline number is recomputed above and compared with the repository's `artifacts/`. Tolerances allow for
-# different library versions and, on GPU, float rounding in the photo embedding. The M4 simulation is seeded and
+# float rounding in the GPU photo embedding and different CPU math libraries. The M4 simulation is seeded and
 # must match exactly.
 
 # %%
