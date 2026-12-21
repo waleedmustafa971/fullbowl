@@ -1,14 +1,15 @@
-// GET  /api/payouts                       -> where the money is, per rescuer: held, releasable, awaiting verification,
-//                                            paid (public: pseudonymous rescuers and totals only, no donor data)
-// GET  /api/payouts?rescuer=ID&format=csv -> that rescuer's item-level statement (shelter key)
-// GET  /api/payouts?all=1                 -> also list applicants (shelter key)
-// POST /api/payouts {action: 'run'}       -> simulated payout run for every verified rescuer (shelter key)
-import { items, runPayouts, statement } from './_lib/payouts.js'
-import { bad, isShelter, json, RM, safe, sql } from './_lib/server.js'
+// Payout statements and runs, served by api/rescuers.ts (one serverless function for everything about rescuers):
+// GET  /api/rescuers?view=payouts                       -> where the money is, per rescuer: held, releasable, awaiting
+//                                                         verification, paid (public: pseudonymous rescuers, totals only)
+// GET  /api/rescuers?view=payouts&rescuer=ID&format=csv -> that rescuer's item-level statement (shelter key)
+// GET  /api/rescuers?view=payouts&all=1                 -> also list applicants (shelter key)
+// POST /api/rescuers {action: 'run'}                    -> simulated payout run for every verified rescuer (shelter key)
+import { items, runPayouts, statement } from './payouts.js'
+import { bad, isShelter, json, RM, sql } from './server.js'
 
 const csvCell = (v: unknown) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
 
-export const GET = safe(async (req: Request) => {
+export async function payoutsGet(req: Request): Promise<Response> {
   const q = new URL(req.url).searchParams
   const rescuer = q.get('rescuer')
   if (rescuer !== null) {
@@ -48,14 +49,11 @@ export const GET = safe(async (req: Request) => {
     recentPayouts: recent.map((p) => ({ id: Number(p.id), rescuerId: p.rescuer_id, name: p.name, amountRm: RM(p.amount_sen),
       items: p.items, status: p.status, at: p.created_at })),
   })
-})
+}
 
-export const POST = safe(async (req: Request) => {
-  if (!isShelter(req)) return bad('shelter key required', 401)
-  let body: Record<string, unknown>
-  try { body = await req.json() } catch { return bad('invalid JSON') }
-  if (body.action !== 'run') return bad('unknown action')
+/** Simulated payout run for every verified rescuer. The caller (api/rescuers.ts) has checked the shelter key. */
+export async function payoutsRun(): Promise<Response> {
   const paid = await runPayouts()
   return json({ simulated: true, payouts: paid.map((p) => ({ ...p, amountRm: RM(p.amountSen) })),
     totalRm: RM(paid.reduce((s, p) => s + p.amountSen, 0)) })
-})
+}

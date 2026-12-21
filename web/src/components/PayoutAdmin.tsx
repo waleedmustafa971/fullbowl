@@ -30,7 +30,7 @@ export default function PayoutAdmin({ shelterKey, onChange }: { shelterKey: stri
   async function act(body: object, done: (j: Record<string, unknown>) => string) {
     setBusy(true); setMsg(null)
     try {
-      const r = await fetch((body as { action?: string }).action === 'run' ? '/api/payouts' : '/api/rescuers', { method: 'POST', headers, body: JSON.stringify(body) })
+      const r = await fetch('/api/rescuers', { method: 'POST', headers, body: JSON.stringify(body) })
       const j = await r.json()
       if (!r.ok) throw new Error(j.error ?? 'failed')
       setMsg({ ok: true, text: done(j) }); setVersion((v) => v + 1); onChange()
@@ -39,7 +39,7 @@ export default function PayoutAdmin({ shelterKey, onChange }: { shelterKey: stri
 
   async function downloadCsv() {
     setMsg(null)
-    const r = await fetch(`/api/payouts?rescuer=${encodeURIComponent(csvFor)}&format=csv`, { headers: { 'x-shelter-key': shelterKey } })
+    const r = await fetch(`/api/rescuers?view=payouts&rescuer=${encodeURIComponent(csvFor)}&format=csv`, { headers: { 'x-shelter-key': shelterKey } })
     if (!r.ok) { setMsg({ ok: false, text: (await r.json()).error ?? 'failed' }); return }
     const url = URL.createObjectURL(await r.blob())
     const a = Object.assign(document.createElement('a'), { href: url, download: `fullbowl-statement-${csvFor}.csv` })

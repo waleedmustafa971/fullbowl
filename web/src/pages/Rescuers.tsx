@@ -73,7 +73,7 @@ export default function Rescuers() {
   const [error, setError] = useState(false)
   const [showAll, setShowAll] = useState(false)
   useEffect(() => {
-    fetch('/api/payouts').then((r) => r.ok ? r.json() : Promise.reject(new Error(String(r.status)))).then(setData, () => setError(true))
+    fetch('/api/rescuers?view=payouts').then((r) => r.ok ? r.json() : Promise.reject(new Error(String(r.status)))).then(setData, () => setError(true))
   }, [])
   const funded = data?.rescuers.filter((r) => r.heldRm + r.releasableRm + r.awaitingRm + r.paidRm > 0) ?? []
   const rows = showAll ? data?.rescuers ?? [] : funded

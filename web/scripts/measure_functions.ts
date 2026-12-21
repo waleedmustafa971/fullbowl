@@ -18,7 +18,7 @@ const { GET: landing } = await import('../api/v.js')
 const { POST: beacon } = await import('../api/visit.js')
 const { POST: checkout } = await import('../api/checkout.js')
 const { GET: verify } = await import('../api/verify.js')
-const { GET: payouts } = await import('../api/payouts.js')
+const { GET: rescuersGet } = await import('../api/rescuers.js')
 const { maintain } = await import('../api/cron.js')
 const { settlePaid } = await import('../api/_lib/settle.js')
 
@@ -79,7 +79,7 @@ try {
       await sql`INSERT INTO donations (pet_id, mode, amount_sen, stripe_session) VALUES (${PET}, 'once', 2000, ${s})`
       return settlePaid(s)
     }),
-    await measure('payouts', 30, () => payouts(req('/api/payouts'))),
+    await measure('payouts', 30, () => rescuersGet(req('/api/rescuers?view=payouts'))),
     await measure('cron', 15, () => maintain()),
   ]
   writeFileSync(new URL('../../artifacts/function_costs.json', import.meta.url), JSON.stringify({

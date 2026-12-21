@@ -12,7 +12,7 @@ import assert from 'node:assert/strict'
 import { sql } from '../api/_lib/server.js'
 
 const { GET: rescGet, POST: rescPost, RESCUER_LIMITS } = await import('../api/rescuers.js')
-const { GET: payGet, POST: payPost } = await import('../api/payouts.js')
+const payGet = rescGet, payPost = rescPost  // payouts live in the rescuers function (api/_lib/payoutsApi.ts)
 const { runPayouts, statement, sponsorFeeSen } = await import('../api/_lib/payouts.js')
 const { GET: ledger } = await import('../api/ledger.js')
 
@@ -132,7 +132,7 @@ try {
   assert.deepEqual((await runPayouts()).filter((p) => p.rescuerId === idB).map((p) => p.amountSen), [700], 'verification releases what waited')
 
   // F ----------------------------------------------------------------------------------------------------------
-  const pubPay = await (await payGet(req('/api/payouts'))).json()
+  const pubPay = await (await payGet(req('/api/rescuers?view=payouts'))).json()
   const pa = pubPay.rescuers.find((r: { rescuerId: string }) => r.rescuerId === idA)
   assert.ok(!pa, 'suspended rescuers are not named in public')
   const folded = pubPay.rescuers.find((r: { status: string }) => r.status === 'unverified')
@@ -144,19 +144,19 @@ try {
   assert.ok(!pubPay.rescuers.some((r: { rescuerId: string }) => r.rescuerId === idC), 'applicants are not public')
   const pb = pubPay.rescuers.find((r: { rescuerId: string }) => r.rescuerId === idB)
   assert.equal(pb.paidRm, 7); assert.ok(pubPay.recentPayouts.some((p: { rescuerId: string }) => p.rescuerId === idB))
-  assert.equal((await payGet(req('/api/payouts?all=1'))).status, 401)
-  const staffPay = await (await payGet(req('/api/payouts?all=1', { key: true }))).json()
+  assert.equal((await payGet(req('/api/rescuers?view=payouts&all=1'))).status, 401)
+  const staffPay = await (await payGet(req('/api/rescuers?view=payouts&all=1', { key: true }))).json()
   assert.ok(staffPay.rescuers.some((r: { rescuerId: string }) => r.rescuerId === idC), 'staff see applicants')
-  assert.equal((await payGet(req(`/api/payouts?rescuer=${idA}&format=csv`))).status, 401, 'CSV needs the key')
-  assert.equal((await payGet(req('/api/payouts?rescuer=a0000000000&format=csv', { key: true }))).status, 404)
-  const csv = await payGet(req(`/api/payouts?rescuer=${idA}&format=csv`, { key: true }))
+  assert.equal((await payGet(req(`/api/rescuers?view=payouts&rescuer=${idA}&format=csv`))).status, 401, 'CSV needs the key')
+  assert.equal((await payGet(req('/api/rescuers?view=payouts&rescuer=a0000000000&format=csv', { key: true }))).status, 404)
+  const csv = await payGet(req(`/api/rescuers?view=payouts&rescuer=${idA}&format=csv`, { key: true }))
   assert.match(csv.headers.get('content-type')!, /text\/csv/)
   const lines = (await csv.text()).trim().split('\n')
   assert.equal(lines[0], 'item,date,pet_id,pet,kind,gift_rm,match_rm,bounty_rm,release_after,state,payout_id')
   assert.equal(lines.length - 1, 4, 'four items: three paid gifts and one bounty (pending gifts and bot visits excluded)')
   assert.deepEqual(lines.slice(1).map((l) => l.split(',')[9]).sort(), ['awaiting_verification', 'paid', 'paid', 'paid'])
-  assert.equal((await payPost(req('/api/payouts', { method: 'POST', body: { action: 'run' } }))).status, 401)
-  const run = await payPost(req('/api/payouts', { method: 'POST', body: { action: 'run' }, key: true }))
+  assert.equal((await payPost(req('/api/rescuers', { method: 'POST', body: { action: 'run' } }))).status, 401)
+  const run = await payPost(req('/api/rescuers', { method: 'POST', body: { action: 'run' }, key: true }))
   assert.equal(run.status, 200); assert.equal((await run.json()).simulated, true)
 
   // G ----------------------------------------------------------------------------------------------------------

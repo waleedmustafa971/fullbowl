@@ -3,16 +3,21 @@
 // POST /api/rescuers {action:'apply', name, kind, state} -> a rescuer opts in to FullBowl payouts (status: applied)
 // POST /api/rescuers {action:'verify', id, checks}      -> staff record the checklist; verified only when all pass (key)
 // POST /api/rescuers {action:'suspend', id}             -> staff stop payouts to a rescuer (key)
+// GET  /api/rescuers?view=payouts..., POST {action:'run'} -> payout statements and runs (api/_lib/payoutsApi.ts); kept
+//                                                         in this function because the Vercel plan allows 12 functions
 import { randomBytes } from 'node:crypto'
 import { RESCUER_LIMITS } from '../src/lib/limits.js'
 import { CHECKLIST, MY_STATES, validRescuerName } from '../src/lib/rescuers.js'
+import { payoutsGet, payoutsRun } from './_lib/payoutsApi.js'
 import { bad, isBot, isShelter, json, networkHash, safe, sql } from './_lib/server.js'
 
 export { RESCUER_LIMITS }
 const ID = /^[ar][0-9a-f]{10}$/
 
 export const GET = safe(async (req: Request) => {
-  const all = new URL(req.url).searchParams.get('all') === '1'
+  const q = new URL(req.url).searchParams
+  if (q.get('view') === 'payouts') return payoutsGet(req)
+  const all = q.get('all') === '1'
   if (all && !isShelter(req)) return bad('shelter key required', 401)
   const rows = await sql`SELECT r.id, r.name, r.kind, r.state, r.status, r.checks, r.demo, r.applied_at, r.verified_at,
       (SELECT count(*) FROM pets p WHERE p.rescuer_id = r.id AND p.listed)::int AS pets
@@ -40,6 +45,7 @@ export const POST = safe(async (req: Request) => {
   }
 
   if (!isShelter(req)) return bad('shelter key required', 401)
+  if (body.action === 'run') return payoutsRun()
   const id = String(body.id ?? '')
   if (!ID.test(id)) return bad('unknown rescuer', 404)
   if (body.action === 'verify') {
