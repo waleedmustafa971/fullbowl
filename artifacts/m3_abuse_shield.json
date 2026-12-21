@@ -96,5 +96,92 @@
    "html_per_min": 0.07,
    "share_other": 0.064
   }
+ },
+ "robots_txt": {
+  "sessions": 2113,
+  "share_of_sessions": 0.0348,
+  "robot_share_among_them": 1.0,
+  "humans_among_them": 0,
+  "share_of_robots": 0.2163,
+  "without_them": {
+   "n": 58617,
+   "robot_share": 0.1306,
+   "gbm_pr_auc": 0.8082,
+   "gbm_roc_auc": 0.9671,
+   "gbm_recall_at_1pct_fpr": 0.4588
+  }
+ },
+ "time_ordered": {
+  "pooled": {
+   "n": 50608,
+   "robot_share": 0.1595,
+   "gbm_pr_auc": 0.8596,
+   "gbm_roc_auc": 0.9692,
+   "gbm_recall_at_1pct_fpr": 0.5503
+  },
+  "random_grouped_same_rows": {
+   "n": 50608,
+   "robot_share": 0.1595,
+   "gbm_pr_auc": 0.8708,
+   "gbm_roc_auc": 0.9716,
+   "gbm_recall_at_1pct_fpr": 0.5675
+  },
+  "blocks": [
+   {
+    "test_block": 1,
+    "train_sessions": 10122,
+    "test_from": "2018-03-06",
+    "n": 10122,
+    "robot_share": 0.1587,
+    "gbm_pr_auc": 0.8369,
+    "gbm_roc_auc": 0.967,
+    "gbm_recall_at_1pct_fpr": 0.4925,
+    "human_fpr_at_train_threshold": 0.0225
+   },
+   {
+    "test_block": 2,
+    "train_sessions": 20244,
+    "test_from": "2018-03-12",
+    "n": 10122,
+    "robot_share": 0.1324,
+    "gbm_pr_auc": 0.8427,
+    "gbm_roc_auc": 0.9728,
+    "gbm_recall_at_1pct_fpr": 0.5694,
+    "human_fpr_at_train_threshold": 0.0194
+   },
+   {
+    "test_block": 3,
+    "train_sessions": 30366,
+    "test_from": "2018-03-16",
+    "n": 10122,
+    "robot_share": 0.1561,
+    "gbm_pr_auc": 0.8508,
+    "gbm_roc_auc": 0.9708,
+    "gbm_recall_at_1pct_fpr": 0.5734,
+    "human_fpr_at_train_threshold": 0.008
+   },
+   {
+    "test_block": 4,
+    "train_sessions": 40488,
+    "test_from": "2018-03-21",
+    "n": 10121,
+    "robot_share": 0.1695,
+    "gbm_pr_auc": 0.8498,
+    "gbm_roc_auc": 0.9686,
+    "gbm_recall_at_1pct_fpr": 0.5437,
+    "human_fpr_at_train_threshold": 0.0087
+   },
+   {
+    "test_block": 5,
+    "train_sessions": 50609,
+    "test_from": "2018-03-26",
+    "n": 10121,
+    "robot_share": 0.1808,
+    "gbm_pr_auc": 0.8645,
+    "gbm_roc_auc": 0.9717,
+    "gbm_recall_at_1pct_fpr": 0.5481,
+    "human_fpr_at_train_threshold": 0.0083
+   }
+  ]
  }
 }

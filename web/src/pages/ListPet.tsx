@@ -187,11 +187,12 @@ export default function ListPet() {
                     </div>
                   ) : <p className="mt-4 text-sm text-ink/60">Add a photo to include the photo models.</p>}
                   <div className="mt-4 border-t border-bowl-100 pt-3">
-                    <p className="text-sm text-ink/60">Care goal for the expected {Math.round(result.goal.expectedDays)}-day stay</p>
+                    <p className="text-sm text-ink/60">Care goal for the expected {Math.round(result.goal.expectedDays)}-day stay (up to day 100)</p>
                     <p className="text-2xl font-bold">RM {result.goal.goal}</p>
                     <ul className="mt-1 text-xs text-ink/70">
                       <li>Food: RM {result.goal.food}</li>
                       {result.goal.items.map(([n, v]) => <li key={n}>{n}: RM {v}</li>)}
+                      <li className="text-ink/60">Still waiting after day 100: +RM {result.goal.extension} every 30 days</li>
                     </ul>
                   </div>
                 </>

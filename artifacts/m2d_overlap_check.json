@@ -1,0 +1,31 @@
+{
+ "similarity_threshold": 0.95,
+ "pawpularity_photos_matched": 1646,
+ "adoption_pets_matched": 1661,
+ "adoption_pets_with_photo": 14652,
+ "full_head_reproduces_stored_max_abs_diff": 1.2945401579145255e-05,
+ "long_stay_share": {
+  "matched": 0.4341,
+  "unmatched": 0.2512
+ },
+ "spearman_full_head": {
+  "all": -0.2458,
+  "unmatched": -0.2443
+ },
+ "spearman_clean_head": {
+  "all": -0.2337,
+  "unmatched": -0.2327
+ },
+ "clean_head_unmatched_long_stay_by_quintile": [
+  0.3936,
+  0.3014,
+  0.2471,
+  0.1936,
+  0.1201
+ ],
+ "unmatched_auc_type_age_photos": {
+  "base": 0.6176,
+  "plus_full_head": 0.7064,
+  "plus_clean_head": 0.7042
+ }
+}

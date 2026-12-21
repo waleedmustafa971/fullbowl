@@ -39,7 +39,10 @@ M_R = v("benchmarks", "site_visitor_donor_rate")  # 1.6% of website visitors don
 GIVING = {
     "donor_rate": {"pessimistic": M_R / 10, "base": M_R / 4, "benchmark": M_R},
     "gift_rm": 20,                 # the middle suggested amount of the lower ask set (RM 10/20/50); M+R's US mobile average is US$88
-    "tip_share": 0.05,             # the tip defaults to 10%; assume half of donors remove it
+    # Tip on top of a gift: in a field experiment on a German online donation platform (Altmann, Falk, Heidhues &
+    # Jayaraman, "Defaults and Donations", IZA DP 8680, 2014; Review of Economics and Statistics 2019), the average
+    # add-on to the platform was 3.88% of the gift when it defaulted to 10%, as FullBowl's tip does.
+    "tip_share": 0.0388,
     "studio_unlock_rate": 0.01,    # share of MAU who unlock a Studio card
     "studio_rm": 5,                # suggested pay-what-you-want amount, split 50/50 pet / platform
     "match_ratio": 1.0, "match_cap_rm": 50,  # when a sponsor pool is active (sponsor money, not donor money)

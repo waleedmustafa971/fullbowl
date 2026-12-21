@@ -109,10 +109,10 @@ export const DWELL_MS = 5000
 export const CARD_ID = /^[a-km-np-zA-HJ-NP-Z2-9]{10}$/ // share-link ids (api/share.ts)
 export const RM = (sen: number) => Math.round(sen) / 100
 
-export interface PetRow { id: string; name: string; long_stay: number; goal_sen: number; adopted_at: string | null; listed: boolean }
+export interface PetRow { id: string; name: string; long_stay: number; goal_sen: number; extensions: number; adopted_at: string | null; listed: boolean }
 export async function getPet(id: string): Promise<PetRow | null> {
   if (!PET_ID.test(id)) return null
-  const rows = await sql`SELECT id, name, long_stay, goal_sen, adopted_at, listed FROM pets WHERE id = ${id}`
+  const rows = await sql`SELECT id, name, long_stay, goal_sen, extensions, adopted_at, listed FROM pets WHERE id = ${id}`
   return (rows[0] as PetRow | undefined) ?? null
 }
 

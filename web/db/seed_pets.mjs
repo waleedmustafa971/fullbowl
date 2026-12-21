@@ -17,6 +17,8 @@ for (const r of rescuers) {
     VALUES (${r.id}, ${r.name}, ${r.kind}, ${r.state}, 'verified', ${CHECKS}::jsonb, true, now())
     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, state = EXCLUDED.state`
 }
+const noExt = pets.filter((p) => !(p.extendRm > 0))
+if (noExt.length) { console.error('pets without extendRm (rebuild with tools/build_demo_pets.py):', noExt.map((p) => p.id).join(', ')); process.exit(1) }
 const missing = pets.filter((p) => !rescuers.some((r) => r.id === p.rescuer))
 if (missing.length) { console.error('pets without a rescuer in rescuers.json:', missing.map((p) => p.id).join(', ')); process.exit(1) }
 const ids = pets.map((p) => p.id)
@@ -28,9 +30,11 @@ if (orphaned.length) {
   process.exit(1)
 }
 for (const p of pets) {
-  await sql`INSERT INTO pets (id, name, long_stay, goal_sen, listed, rescuer_id)
-    VALUES (${p.id}, ${p.name}, ${p.longStay}, ${p.goalRm * 100}, true, ${p.rescuer})
-    ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, long_stay = EXCLUDED.long_stay, goal_sen = EXCLUDED.goal_sen,
+  // goal_sen keeps any extensions already granted (api/cron.ts); listed_at is set on first insert only
+  await sql`INSERT INTO pets (id, name, long_stay, goal_sen, extend_sen, listed, rescuer_id)
+    VALUES (${p.id}, ${p.name}, ${p.longStay}, ${p.goalRm * 100}, ${p.extendRm * 100}, true, ${p.rescuer})
+    ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, long_stay = EXCLUDED.long_stay,
+      goal_sen = EXCLUDED.goal_sen + pets.extensions * EXCLUDED.extend_sen, extend_sen = EXCLUDED.extend_sen,
       listed = true, rescuer_id = EXCLUDED.rescuer_id`
 }
 const unlisted = await sql`UPDATE pets SET listed = false WHERE listed AND NOT (id = ANY(${ids})) RETURNING id`

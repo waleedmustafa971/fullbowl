@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import PetCard from '../components/PetCard'
-import { useLedger, usePets } from '../lib/pets'
+import { goalMap, useLedger, usePets } from '../lib/pets'
 
 type Filter = 'all' | 'dog' | 'cat'
 
@@ -9,6 +9,7 @@ export default function Feed() {
   const ledger = useLedger()
   const [filter, setFilter] = useState<Filter>('all')
   const raised = useMemo(() => new Map(ledger?.byPet.map((p) => [p.petId, p.raisedRm]) ?? []), [ledger])
+  const goals = useMemo(() => goalMap(ledger), [ledger])
   const adopted = useMemo(() => new Set(ledger?.adoptedPetIds ?? []), [ledger])
 
   // Most at-risk first: the Need Engine's P(not adopted within 100 days)
@@ -39,7 +40,7 @@ export default function Feed() {
       {error && <p className="text-red-700">Could not load pets: {error}</p>}
       {!pets && !error && <p className="text-ink/60">Loading…</p>}
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-        {shown.map((p) => <PetCard key={p.id} pet={p} raisedRm={raised.get(p.id) ?? 0} />)}
+        {shown.map((p) => <PetCard key={p.id} pet={p} raisedRm={raised.get(p.id) ?? 0} goalRm={goals.get(p.id) ?? p.goalRm} />)}
       </div>
       <p className="mt-8 text-xs text-ink/50">
         Demo uses listings from the public PetFinder.my Kaggle dataset (non-commercial use). Payments run in Stripe test mode: no real money moves.

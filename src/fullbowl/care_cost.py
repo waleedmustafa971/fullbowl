@@ -55,6 +55,8 @@ def care_goal(pet: dict, proba: list[float], C: dict) -> dict:
         "p_long_stay": _r(proba[4] * 10000) / 10000,
         "food": _r(food),
         "items": [(n, _r(v)) for n, v in items],
+        # food for one goal extension (30 more days), added by api/cron.ts while the pet is still waiting after day 100
+        "extension": _r(C["goal_extension"]["days"] * C["food_per_day"][species]["value"] * qty),
         # rounded UP to RM10 from the displayed (rounded) lines, so the goal always covers every line item
         "goal": math.ceil((_r(food) + sum(_r(v) for _, v in items)) / 10) * 10,
     }

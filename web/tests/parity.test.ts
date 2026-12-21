@@ -26,7 +26,7 @@ fx.care_inputs.forEach((vals: number[], i: number) => {
   const pet = Object.fromEntries(keys.map((k, j) => [k, vals[j]])) as unknown as Parameters<typeof careGoal>[0]
   const g = careGoal(pet, fx.proba[i], costs), want = fx.care_goals[i]
   const same = g.goal === want.goal && g.food === want.food && g.expectedDays === want.expected_days &&
-    JSON.stringify(g.items) === JSON.stringify(want.items)
+    g.extension === want.extension && JSON.stringify(g.items) === JSON.stringify(want.items)
   if (!same) careMismatch++
 })
 assert.equal(careMismatch, 0, `${careMismatch} care goals differ`)

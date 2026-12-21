@@ -15,8 +15,8 @@
 # | Step | What it reproduces |
 # |---|---|
 # | M2 | Photo appeal model (DINOv2-small, int8 weights) trained on Pawpularity; duplicate and error analysis |
-# | M2b/c | The appeal score applied to the adoption data, with confound checks |
-# | M1 | Need Engine: adoption-speed model, ablation ladder, 3 seeds × 5 rescuer-grouped folds, calibration |
+# | M2b/c/d | The appeal score applied to the adoption data, with confound checks and photos shared by both datasets |
+# | M1 | Need Engine: adoption-speed model, ablation ladder, 3 seeds × 5 rescuer-grouped folds, corrected significance tests, calibration |
 # | M3 | Abuse Shield: bot model from raw server logs |
 # | M4 | Suggested-amount bandit, simulated donors (synthetic and labelled so) |
 
@@ -111,8 +111,10 @@ STEPS = [
     ("M2 near-duplicates and errors", [PY, "-u", "notebooks/m2_dedup_errors.py"], "."),
     ("M2b appeal on the adoption data (embeds its photos)", [PY, "-u", "notebooks/m2b_external_validity.py"], "."),
     ("M2c confound checks", [PY, "-u", "notebooks/m2c_confound_check.py"], "."),
+    ("M2d photos shared by both datasets", [PY, "-u", "notebooks/m2d_overlap_check.py"], "."),
     ("M1 ablation ladder", [PY, "-u", "notebooks/m1_need_engine.py"], "."),
     ("M1 variants × 3 seeds", [PY, "-u", "notebooks/m1_need_engine.py"], ".", {"M1_VARIANTS": "1"}),
+    ("M1 corrected significance tests (Nadeau-Bengio)", [PY, "-u", "notebooks/m1_significance.py"], "."),
     ("M1 calibration, ranking, error slices", [PY, "-u", "notebooks/m1_calibration_errors.py"], "."),
     ("M1 final fit and export", [PY, "-u", "notebooks/m1_final.py"], "."),
     ("M3 parse the raw server log", [PY, "-I", "-u", "tools/zenodo_parse.py"], "."),
@@ -155,7 +157,11 @@ CHECKS = [  # name, getter, tolerance
     ("M1 QWK, deployed variant (mean of 3 seeds)", lambda a: m1(a, "qwk"), 0.01),
     ("M1 long-stay AUC, deployed variant", lambda a: m1(a, "longstay_auc"), 0.005),
     ("M1 long-stay ECE", lambda a: a["m1_calibration_errors.json"]["long_stay"]["ece"], 0.003),
+    ("M1 photo gain vs listing fields, p (corrected)", lambda a: next(t["p_corrected"] for t in a["m1_significance.json"]["tests_vs_deployed"]
+                                                               if t["variant"] == "listing fields only" and t["metric"] == "qwk"), 0.01),
+    ("M2d appeal Spearman, clean head, unseen pets", lambda a: a["m2d_overlap_check.json"]["spearman_clean_head"]["unmatched"], 0.005),
     ("M3 bot model PR-AUC, all sessions", lambda a: a["m3_abuse_shield.json"]["cv"]["all"]["gbm_pr_auc"], 0.005),
+    ("M3 PR-AUC, sessions without robots.txt", lambda a: a["m3_abuse_shield.json"]["robots_txt"]["without_them"]["gbm_pr_auc"], 0.005),
     ("M4 bandit share of oracle revenue", m4, 1e-9),
 ]
 ok = True

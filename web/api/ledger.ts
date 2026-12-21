@@ -1,5 +1,5 @@
 // GET /api/ledger            -> platform totals, per-pet funding and adoption status (feed + dashboard)
-// GET /api/ledger?pet=ID     -> one pet: raised so far (gifts + matches), sponsors, adoption status
+// GET /api/ledger?pet=ID     -> one pet: raised so far (gifts + matches), current goal, sponsors, adoption status
 import { sponsorFeeSen } from './_lib/payouts.js'
 import { bad, getPet, json, RM, safe, sql } from './_lib/server.js'
 
@@ -15,7 +15,8 @@ export const GET = safe(async (req: Request) => {
     const [s] = await sql`SELECT COUNT(*)::int AS n FROM sponsorships WHERE pet_id = ${pet.id} AND status = 'active'`
     const [b] = await sql`SELECT COALESCE(SUM(v.credited_sen), 0)::int AS sen, COUNT(*) FILTER (WHERE v.verdict = 'credited')::int AS n
       FROM visits v JOIN share_cards c ON c.id = v.card_id WHERE c.pet_id = ${pet.id}`
-    return json({ petId: pet.id, raisedRm: RM(r.raised + b.sen), gifts: r.gifts, verifiedVisits: b.n, monthlySponsors: s.n, adoptedAt: pet.adopted_at })
+    return json({ petId: pet.id, raisedRm: RM(r.raised + b.sen), goalRm: RM(pet.goal_sen), goalExtensions: pet.extensions,
+      gifts: r.gifts, verifiedVisits: b.n, monthlySponsors: s.n, adoptedAt: pet.adopted_at })
   }
 
   // Gifts (one-off + monthly) and Pawtrait Studio unlocks are reported separately; both reach the pets' totals.
@@ -50,6 +51,8 @@ export const GET = safe(async (req: Request) => {
       SELECT c.pet_id, v.credited_sen, 0 FROM visits v JOIN share_cards c ON c.id = v.card_id WHERE v.verdict = 'credited'
     ) x GROUP BY pet_id ORDER BY raised DESC`
   const adopted = await sql`SELECT id FROM pets WHERE adopted_at IS NOT NULL`
+  // goals that have grown past the catalogue's (pets still waiting after day 100: api/cron.ts)
+  const extended = await sql`SELECT id, goal_sen FROM pets WHERE extensions > 0 ORDER BY id`
   const fee = (p: Record<string, any>) => sponsorFeeSen(p.spent_sen, p.bounty_spent_sen, p.platform_fee_bp)
   return json({
     donatedRm: RM(t.donated), matchedRm: RM(t.matched), platformTipsRm: RM(t.tips),
@@ -64,5 +67,6 @@ export const GET = safe(async (req: Request) => {
       platformFeePct: p.platform_fee_bp / 100, platformFeeRm: RM(fee(p)), sponsorInvoicedRm: RM(p.spent_sen + p.bounty_spent_sen + fee(p)) })),
     byPet: byPet.map((p) => ({ petId: p.pet_id, raisedRm: RM(p.raised), gifts: p.gifts })),
     adoptedPetIds: adopted.map((a) => a.id as string),
+    extendedGoals: extended.map((p) => ({ petId: p.id as string, goalRm: RM(p.goal_sen) })),
   })
 })

@@ -15,6 +15,7 @@ export interface CareCosts {
   sterilisation: Record<'dog_male' | 'dog_female' | 'cat_male' | 'cat_female', Valued>
   health_treatment: { minor_injury: Valued; serious_injury: Valued }
   stay_days_by_class: { values: number[]; labels: string[] }
+  goal_extension: { after_days: number; days: number }
 }
 
 export interface CareGoal {
@@ -23,6 +24,8 @@ export interface CareGoal {
   food: number
   items: [string, number][]
   goal: number
+  /** food for one 30-day goal extension, added while the pet is still waiting after day 100 */
+  extension: number
 }
 
 export function careGoal(pet: PetInput, proba: number[], C: CareCosts): CareGoal {
@@ -48,6 +51,7 @@ export function careGoal(pet: PetInput, proba: number[], C: CareCosts): CareGoal
     pLongStay: Math.round(proba[4] * 10000) / 10000,
     food: Math.round(food),
     items: items.map(([n, v]) => [n, Math.round(v)]),
+    extension: Math.round(C.goal_extension.days * C.food_per_day[species].value * qty),
     // rounded UP to RM10 from the displayed (rounded) lines, so the goal always covers every line item
     goal: Math.ceil((Math.round(food) + items.reduce((a, [, v]) => a + Math.round(v), 0)) / 10) * 10,
   }

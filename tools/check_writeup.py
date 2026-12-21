@@ -43,7 +43,11 @@ cost = A["cost_model"]
 sc = {(r["mau"], r["scenario"]): r for r in cost["scenarios"]}
 tab_m, tab_sd = variant("tabular", "qwk")
 dep_m, dep_sd = variant("tab + photo + appeal (no text)", "qwk")
-txt_m, _ = variant("tab + text + photo + appeal", "qwk")
+sig = {(t["variant"], t["metric"]): t for t in A["m1_significance"]["tests_vs_deployed"]}
+photo, text = sig[("listing fields only", "qwk")], sig[("deployed + description text", "qwk")]
+noise = cal["ece_noise"]
+ov = A["m2d_overlap_check"]
+m3full = A["m3_abuse_shield"]
 f2 = lambda x: f"{x:.2f}"
 f3 = lambda x: f"{x:.3f}"
 pct = lambda x: f"{round(x * 100)}%"
@@ -56,9 +60,11 @@ CLAIMS = {
     "M1 tabular AUC": f3(variant("tabular", "longstay_auc")[0]),
     "M1 shipped QWK ± sd": f"{dep_m:.3f} ± {dep_sd:.3f}",
     "M1 shipped AUC": f3(variant("tab + photo + appeal (no text)", "longstay_auc")[0]),
-    "M1 text gain": f"+{txt_m - dep_m:.3f} QWK",
+    "M1 corrected test": f"(Nadeau–Bengio, {photo['paired_folds']} folds)",
+    "M1 photo gain": f"photo features add +{-photo['mean_diff']:.3f} QWK (95% CI +{-photo['ci95'][1]:.3f} to +{-photo['ci95'][0]:.3f},\n  p = {photo['p_corrected']:.3f})",
+    "M1 text gain": f"Text (+{text['mean_diff']:.3f} QWK, p = {text['p_corrected']:.2f})",
     "M1 ECE": f"ECE {cal['long_stay']['ece']:.3f}",
-    "M1 ECE CI": f"{cal['long_stay_ci']['ece'][0]:.3f}–{cal['long_stay_ci']['ece'][1]:.3f}",
+    "M1 ECE noise": f"averages {noise['null_ece_mean']:.3f} here; p = {noise['p_value_vs_perfect']:.2f})",
     "M1 slope": f"slope {cal['long_stay']['slope']:.2f}",
     "M1 top-10% precision": pct(rank10["precision"]),
     "M1 top-10% lift": f"{rank10['lift']:.1f} times",
@@ -73,6 +79,8 @@ CLAIMS = {
     "M2b within rescuer": f"−{abs(A['m2c_confound_check']['within_rescuer']['rho']):.2f}, CI −{abs(A['m2c_confound_check']['within_rescuer']['ci95'][0]):.2f} to −{abs(A['m2c_confound_check']['within_rescuer']['ci95'][1]):.2f}",
     "M2b quintiles": f"{pct(q[0]['share_not_adopted_100d'])} of pets in the lowest",
     "M2b top quintile": f"against {pct(q[-1]['share_not_adopted_100d'])} in the",
+    "M2d overlap": f"{ov['pawpularity_photos_matched']:,} Pawpularity photos reappear",
+    "M2d clean rho": f"Spearman is still −{abs(ov['spearman_clean_head']['unmatched']):.2f}",
     "M2 parity photos": f"On {par['photos']} photos",
     "M2 parity appeal": f"{par['appeal_max_abs_diff']:.1e}".replace("e-05", "×10⁻⁵"),
     "M3 sessions": f"{A['m3_abuse_shield']['n_sessions']:,} sessions",
@@ -82,6 +90,8 @@ CLAIMS = {
     "M3 recall": pct(m3["all"]["gbm_recall_at_1pct_fpr"]),
     "M3 landing PR-AUC": f3(m3["landing_like_3_to_30"]["gbm_pr_auc"]),
     "M3 landing recall": pct(m3["landing_like_3_to_30"]["gbm_recall_at_1pct_fpr"]),
+    "M3 no robots.txt": f"| Model, sessions that never requested robots.txt | {f3(m3full['robots_txt']['without_them']['gbm_pr_auc'])} | {pct(m3full['robots_txt']['without_them']['gbm_recall_at_1pct_fpr'])} |",
+    "M3 time order": f"PR-AUC is {f3(m3full['time_ordered']['pooled']['gbm_pr_auc'])}.",
     "red team people": f"all {rt['people']} human patterns passed",
     "red team scripts": f"{rt['scripts_stopped']} of {rt['scripts']} scripted bots",
     "red team model alone": f"model alone stopped {rt['scripts_stopped_by_model_alone']}",
@@ -100,6 +110,7 @@ CLAIMS = {
     "ratio 10k range": f"({round(sc[(10000, 'pessimistic')]['funds_per_infra_rm'])} if only",
     "ratio 10k bench": f"{round(sc[(10000, 'benchmark')]['funds_per_infra_rm'])} at the benchmark",
     "pilot loss": f"loses about RM {round(-sc[(1000, 'base')]['platform_margin_rm'])} a month",
+    "tip share": f"Tips are {cost['giving']['tip_share'] * 100:.2f}% of gifts",
     "stripe RM10": f"RM {cost['stripe_fee_examples_rm']['10']:.2f} of a RM 10 gift",
 }
 for mau in (1000, 10000, 100000):

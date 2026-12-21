@@ -30,6 +30,15 @@
    0.024
   ]
  },
+ "ece_noise": {
+  "null_ece_mean": 0.0082,
+  "null_ece_95pct": 0.0116,
+  "p_value_vs_perfect": 0.148,
+  "draws": 500,
+  "ece_debiased": 0.0063,
+  "ece_sweep": 0.0102,
+  "sweep_bins": 15
+ },
  "brier_decomposition": {
   "reliability": 0.00015,
   "resolution": 0.03765,
@@ -287,69 +296,71 @@
   {
    "bin": 0,
    "n": 1500,
-   "pred_days": 28.2,
-   "observed_days": 27.0
+   "pred_days": 24.2,
+   "observed_days": 23.4
   },
   {
    "bin": 1,
    "n": 1499,
-   "pred_days": 35.4,
-   "observed_days": 31.9
+   "pred_days": 30.1,
+   "observed_days": 28.2
   },
   {
    "bin": 2,
    "n": 1499,
-   "pred_days": 40.8,
-   "observed_days": 39.4
+   "pred_days": 34.1,
+   "observed_days": 32.2
   },
   {
    "bin": 3,
    "n": 1499,
-   "pred_days": 46.0,
-   "observed_days": 43.9
+   "pred_days": 37.9,
+   "observed_days": 38.1
   },
   {
    "bin": 4,
    "n": 1499,
-   "pred_days": 52.2,
-   "observed_days": 51.5
+   "pred_days": 42.2,
+   "observed_days": 41.5
   },
   {
    "bin": 5,
    "n": 1500,
-   "pred_days": 59.3,
-   "observed_days": 59.6
+   "pred_days": 46.8,
+   "observed_days": 46.5
   },
   {
    "bin": 6,
    "n": 1499,
-   "pred_days": 68.5,
-   "observed_days": 69.8
+   "pred_days": 52.5,
+   "observed_days": 52.0
   },
   {
    "bin": 7,
    "n": 1499,
-   "pred_days": 80.1,
-   "observed_days": 77.4
+   "pred_days": 59.6,
+   "observed_days": 59.3
   },
   {
    "bin": 8,
    "n": 1499,
-   "pred_days": 93.5,
-   "observed_days": 96.4
+   "pred_days": 67.6,
+   "observed_days": 69.2
   },
   {
    "bin": 9,
    "n": 1500,
-   "pred_days": 112.9,
-   "observed_days": 113.1
+   "pred_days": 78.9,
+   "observed_days": 79.5
   }
  ],
  "expected_days_summary": {
-  "mean_pred_days": 61.7,
-  "mean_observed_days": 61.0,
-  "mae_binned_days": 1.63,
-  "spearman_pred_vs_true": 0.4382
+  "mean_pred_days": 47.4,
+  "mean_observed_days": 47.0,
+  "mae_binned_days": 0.88,
+  "spearman_pred_vs_true": 0.4411,
+  "tail_share_if_150": 0.6955,
+  "tail_share_if_150_high_risk": 0.8721
  },
  "slices": [
   {

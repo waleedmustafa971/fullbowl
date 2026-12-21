@@ -1,6 +1,6 @@
 {
   "currency": "RM",
-  "version": "2026-12-16",
+  "version": "2026-12-21",
   "note": "Single source of truth for care-cost goals. Read by src/fullbowl/care_cost.py and web/src/lib/careCost.ts. Every number is an assumption with a source; ranges are used in the writeup's sensitivity table.",
   "food_per_day": {
     "dog": { "value": 5.0, "range": [3.0, 7.0], "source": "iMoney Malaysia pet expense guide: food+litter RM50-200/month per pet" },
@@ -20,8 +20,12 @@
     "serious_injury": { "value": 600, "range": [300, 1500], "source": "Assumption: treatment of a serious condition; shown to rescuers as editable" }
   },
   "stay_days_by_class": {
-    "values": [0.5, 4, 19, 60, 150],
+    "values": [0.5, 4, 19, 60, 100],
     "labels": ["same day", "1-7 days", "8-30 days", "31-90 days", "not adopted after 100 days"],
-    "note": "Class midpoints; class 4 is right-censored at 100 days, 150 is an assumption (sensitivity 120-240)."
+    "note": "Class midpoints. Class 4 is right-censored: the data only says 'still waiting at day 100', so it counts as 100 days, the longest stay the data confirms. Longer stays are funded by goal_extension, not guessed."
+  },
+  "goal_extension": {
+    "after_days": 100, "days": 30,
+    "note": "A pet still listed and not adopted after 100 days has its goal raised by 30 more days of food, and again every 30 days after that (api/cron.ts). Replaces an assumed 150-day stay for class 4, which made up 70% of the average goal's food days."
   }
 }

@@ -17,6 +17,8 @@ export default function PetPage() {
   const [raised, setRaised] = useState(0)
   const [sponsors, setSponsors] = useState(0)
   const [adoptedAt, setAdoptedAt] = useState<string | null>(null)
+  // the server's goal: the catalogue goal plus any 30-day extensions (pet still waiting after day 100)
+  const [serverGoal, setServerGoal] = useState<{ rm: number; extensions: number } | null>(null)
   // Phones: the donate box sits below the story, so a bottom bar offers a jump to it until it is on screen.
   const donateRef = useRef<HTMLElement | null>(null)
   const [donateVisible, setDonateVisible] = useState(false)
@@ -30,7 +32,11 @@ export default function PetPage() {
   useEffect(() => {
     if (!id) return
     fetch(`/api/ledger?pet=${encodeURIComponent(id)}`).then((r) => (r.ok ? r.json() : null))
-      .then((j) => { if (j) { setRaised(j.raisedRm); setSponsors(j.monthlySponsors); setAdoptedAt(j.adoptedAt) } }, () => {})
+      .then((j) => {
+        if (!j) return
+        setRaised(j.raisedRm); setSponsors(j.monthlySponsors); setAdoptedAt(j.adoptedAt)
+        if (typeof j.goalRm === 'number') setServerGoal({ rm: j.goalRm, extensions: j.goalExtensions ?? 0 })
+      }, () => {})
   }, [id])
 
   if (error) return <p className="text-red-700">{error}</p>
@@ -38,6 +44,8 @@ export default function PetPage() {
   const pet = pets.find((p) => p.id === id)
   if (!pet) return <p>Pet not found. <Link className="underline" to="/">Back to the feed</Link></p>
   const risk = riskBand(pet.longStay)
+  const goalRm = serverGoal?.rm ?? pet.goalRm
+  const extensions = serverGoal?.extensions ?? 0
   const gone = new Set(ledger?.adoptedPetIds ?? [])
   const next = pets.filter((p) => p.id !== pet.id && !gone.has(p.id)).sort((a, b) => b.longStay - a.longStay)[0]
 
@@ -60,8 +68,8 @@ export default function PetPage() {
               ? <span className="mt-3 inline-block rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-800">Adopted!</span>
               : <span className={`mt-3 inline-block rounded-full px-3 py-1 text-sm font-medium ${risk.tone}`}>{risk.label}</span>}
             <div className="mt-5">
-              <ProgressBar value={raised} max={pet.goalRm} />
-              <p className="mt-1 text-sm"><strong>{rm(raised)}</strong> raised of {rm(pet.goalRm)}
+              <ProgressBar value={raised} max={goalRm} />
+              <p className="mt-1 text-sm"><strong>{rm(raised)}</strong> raised of {rm(goalRm)}
                 {sponsors > 0 && <> · {sponsors} monthly sponsor{sponsors === 1 ? '' : 's'}</>}</p>
             </div>
           </div>
@@ -87,7 +95,7 @@ export default function PetPage() {
         </section>
 
         <section className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-bowl-100">
-          <h2 className="font-semibold">Where the RM {pet.goalRm} goes</h2>
+          <h2 className="font-semibold">Where the RM {goalRm} goes</h2>
           <table className="mt-2 w-full text-sm">
             <tbody>
               {pet.goalItems.map(([label, cost]) => (
@@ -95,11 +103,19 @@ export default function PetPage() {
                   <td className="py-1.5">{label}</td><td className="py-1.5 text-right tabular-nums">{rm(cost)}</td>
                 </tr>
               ))}
+              {extensions > 0 && (
+                <tr className="border-b border-bowl-50 last:border-0">
+                  <td className="py-1.5">Still waiting after day 100: {extensions * 30} more days of food</td>
+                  <td className="py-1.5 text-right tabular-nums">{rm(extensions * pet.extendRm)}</td>
+                </tr>
+              )}
             </tbody>
           </table>
           <p className="mt-2 text-xs text-ink/50">
-            Food covers the expected stay of {Math.round(pet.expectedDays)} days. Prices are Malaysian averages (sources on the
-            “How the models work” page).
+            Food covers the expected stay of {Math.round(pet.expectedDays)} days, counting a stay past 100 days as 100: that is
+            where the adoption data ends, so nothing longer is guessed. If {pet.name} is still waiting at day 100, the goal
+            grows by {rm(pet.extendRm)} (30 more days of food), and again every 30 days. Prices are Malaysian averages
+            (sources on the “How the models work” page).
           </p>
         </section>
 
@@ -127,14 +143,14 @@ export default function PetPage() {
             <p className="mt-1 text-sm text-ink/70">Thank you to everyone who helped. Monthly sponsors have moved to the next most overlooked pet.</p>
             {next && <Link to={`/pet/${next.id}`} className="mt-4 block rounded-xl bg-bowl-600 py-3 text-center font-semibold text-white">Help {next.name} next</Link>}
           </div>
-        ) : <DonateBox pet={pet} remainingRm={Math.max(0, pet.goalRm - raised)} />}
+        ) : <DonateBox pet={pet} remainingRm={Math.max(0, goalRm - raised)} />}
       </aside>
       {!adoptedAt && !donateVisible && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-bowl-200 bg-white/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(42,33,24,0.08)] backdrop-blur lg:hidden">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">Fill {pet.name}'s bowl</p>
-              <p className="text-xs text-ink/60">{rm(Math.max(0, pet.goalRm - raised))} still needed</p>
+              <p className="text-xs text-ink/60">{rm(Math.max(0, goalRm - raised))} still needed</p>
             </div>
             <button type="button" onClick={() => donateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
               className="shrink-0 rounded-xl bg-bowl-600 px-5 py-3 font-semibold text-white active:bg-bowl-700">Help now</button>

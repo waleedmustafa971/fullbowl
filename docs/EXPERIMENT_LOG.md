@@ -266,3 +266,31 @@ On the 4× phone it tried 4 crops in 22.4 s (was 12 crops, about 80 s); on the l
 Not done: multi-threaded WebAssembly needs full cross-origin isolation, which would break the Studio checkout
 opened in a new tab, and CPU throttling may not slow worker threads, so a threaded speedup could not be measured
 honestly here.
+
+## 2026-12-21: Checks suggested by the statistics literature (gap analysis of the methods against 60+ papers)
+Every result below is produced by the pipeline and lands in artifacts/; the writeup and models page read them.
+- **M1, which differences are real** (notebooks/m1_significance.py → artifacts/m1_significance.json). 3 seeds × 5
+  rescuer-grouped folds = 15 paired folds, Nadeau & Bengio corrected resampled t-test vs the deployed model
+  (recommended for this data size by Schulz-Kümpel et al. 2024). Photo features: +0.055 QWK (95% CI +0.024 to
+  +0.087, p = 0.002). Text +0.006 (p = 0.54); ordinal +0.004 (p = 0.77); regression +0.003 (p = 0.75, AUC −0.009,
+  p = 0.007); breed by frequency +0.004 (p = 0.77). Nothing replaces the deployed model. A single-seed run had shown
+  ordinal + breed frequency at +0.015 QWK; over 3 seeds +0.007 (p = 0.50): seed 42 is the deployed model's weakest
+  split. The naive t-test would have called breed-by-frequency significant on AUC (p = 0.011; corrected 0.20).
+  Ordinal models give worse log loss (1.381 vs 1.344). RPS 0.141 vs 0.164 for the class prior.
+- **M1 calibration vs noise** (m1_calibration_errors.py, section 1b). Outcomes drawn from the model's own
+  probabilities give ECE 0.0082 on average (95th percentile 0.0116); ours is 0.0102, p = 0.148. Debiased ECE 0.0063,
+  ECE-sweep 0.0102 (15 bins).
+- **Care goal tail.** With 150 days assumed for "not adopted by day 100", that class supplied 70% of expected days
+  (87% for pets with P(long stay) ≥ 0.45), a value no data can check. Changed: class 4 counts as 100 days, and the
+  daily job adds 30 days of food to a still-waiting pet's goal at day 100, 130, ... (api/cron.ts, tested in
+  tests/maintenance.test.ts). Demo median goal RM 575 → RM 460; mean expected stay 85.9 → 62.6 days.
+- **M2d photos in both datasets** (notebooks/m2d_overlap_check.py). 1,646 Pawpularity photos match 1,661 adoption
+  pets (cosine ≥ 0.95); 43% of those pets are long stays vs 25%. Head retrained without them, unmatched pets:
+  ρ −0.233 (shipped head −0.246 on all); long-stay share by appeal quintile 39 / 30 / 25 / 19 / 12%.
+- **M3 robots.txt and time order** (m3_abuse_shield.py). 2,113 sessions requested robots.txt, all labelled robot
+  (the dataset's labelling rule), 22% of robots. Without them: PR-AUC 0.808, recall 46% at 1% FPR. Trained on
+  earlier weeks, tested on later: PR-AUC 0.860 (random folds on the same sessions 0.871). Threshold from the training
+  weeks flags 0.8–0.9% of later humans after 2.5+ weeks of training data, 1.9–2.3% after 1–1.5 weeks. Deployed model
+  file unchanged (byte-identical re-export).
+- **Tip share** (tools/cost_model.py): 5% assumed → 3.88%, the average add-on at a 10% default in Altmann et al.
+  (IZA DP 8680).

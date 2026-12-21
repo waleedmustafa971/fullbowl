@@ -208,6 +208,12 @@ CREATE TABLE IF NOT EXISTS rescuers (
 );
 CREATE INDEX IF NOT EXISTS rescuers_network ON rescuers (network_hash, applied_at);
 ALTER TABLE pets ADD COLUMN IF NOT EXISTS rescuer_id TEXT REFERENCES rescuers(id);
+-- Goal extensions: the care goal funds a stay of up to 100 days (where the adoption data stops). A pet still listed
+-- and not adopted after that gets extend_sen (30 more days of food) added to goal_sen, and again every 30 days
+-- (api/cron.ts). listed_at starts the clock; extensions counts the steps so a re-seed keeps them.
+ALTER TABLE pets ADD COLUMN IF NOT EXISTS listed_at  TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE pets ADD COLUMN IF NOT EXISTS extend_sen INTEGER     NOT NULL DEFAULT 0 CHECK (extend_sen >= 0);
+ALTER TABLE pets ADD COLUMN IF NOT EXISTS extensions INTEGER     NOT NULL DEFAULT 0 CHECK (extensions >= 0);
 
 -- A payout batches every released item (gift + match, or mission bounty) of one rescuer. Each item points at its
 -- payout, so no item can be paid twice. In the demo payouts are simulated: no money moves.

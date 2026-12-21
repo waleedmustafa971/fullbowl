@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import ProgressBar from '../components/ProgressBar'
 import PayoutAdmin from '../components/PayoutAdmin'
 import ShelterTools from '../components/ShelterTools'
-import { useLedger, usePets } from '../lib/pets'
+import { goalMap, useLedger, usePets } from '../lib/pets'
 import { rm } from '../lib/money'
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -101,7 +101,7 @@ export default function Dashboard() {
                     <td className="py-2">{p ? <Link className="underline" to={`/pet/${r.petId}`}>{p.name}</Link> : r.petId}</td>
                     <td>{r.gifts}</td>
                     <td className="text-right tabular-nums">{rm(r.raisedRm)}</td>
-                    <td className="text-right tabular-nums">{p ? rm(p.goalRm) : '–'}</td>
+                    <td className="text-right tabular-nums">{p ? rm(goalMap(ledger).get(r.petId) ?? p.goalRm) : '–'}</td>
                   </tr>
                 )
               })}

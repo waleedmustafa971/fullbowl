@@ -88,7 +88,7 @@ for _, r in pick.iterrows():
         "state": states.get(r.State, "Malaysia"), "photo": f"/demo/pets/{r.PetID}.jpg",
         "description": scrub(r.Description)[:900],
         "proba": proba, "longStay": proba[4], "appealPct": int(round(rank[_] * 100)),
-        "expectedDays": round(g["expected_days"], 1), "goalRm": g["goal"],
+        "expectedDays": round(g["expected_days"], 1), "goalRm": g["goal"], "extendRm": g["extension"],
         "goalItems": [[f"Food for ~{round(g['expected_days'])} days", g["food"]]] + [list(i) for i in g["items"]],
     })
 

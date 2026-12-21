@@ -62,6 +62,11 @@ export default function Models() {
   const strata = ev.transfer.within_stratum as any[]
   const allNeg = strata.every((r) => r.rho_speed < 0)
   const cal = ev.need.calibration, ls = cal.long_stay, rk = ev.need.ranking as any[]
+  const sig = ev.need.significance
+  const ov = ev.transfer.overlap
+  const tfpr = (ev.abuse.time_ordered.blocks as any[]).filter((b) => b.test_block >= 3).map((b) => b.human_fpr_at_train_threshold)
+  const tfprRange = `${pct(Math.min(...tfpr), 1)}–${pct(Math.max(...tfpr), 1)}`
+  const pv = (x: number) => (x < 0.001 ? '< 0.001' : f(x, x < 0.01 ? 3 : 2))
   const top10 = rk.find((r) => r.top_share === 0.1), top20 = rk.find((r) => r.top_share === 0.2)
   const slices = ev.need.slices as any[]
   const worstAuc = [...slices].sort((a, b) => a.auc - b.auc).slice(0, 5)
@@ -118,6 +123,19 @@ export default function Models() {
           {noise(google) ? ', also within that spread: the system needs no paid API.' : '. The deployed model does not use them, so it needs no paid API.'}
         </p>
         <p>
+          <strong>Which differences are real?</strong> The ± above only reflects the choice of folds, which understates
+          the uncertainty (Bates, Hastie &amp; Tibshirani 2023). So every variant was also compared with the deployed model
+          fold by fold ({sig.tests_vs_deployed[0].paired_folds} paired folds), using the corrected resampled t-test of Nadeau &amp; Bengio
+          (2003), which allows for the overlap between training sets. Only the photo features are a clear gain. The
+          description text and three other ways to set up the model (ordinal, regression, breed by frequency) are not.
+        </p>
+        <Table head={['Compared with the deployed model', 'Δ QWK (95% CI)', 'p', 'Δ long-stay AUC', 'p']}
+          rows={(sig.tests_vs_deployed as any[]).filter((t) => t.metric === 'qwk').map((t) => {
+            const a = (sig.tests_vs_deployed as any[]).find((u) => u.metric === 'auc' && u.variant === t.variant)
+            return [t.variant, `${sign(t.mean_diff)} (${sign(t.ci95[0])} to ${sign(t.ci95[1])})`, pv(t.p_corrected),
+              sign(a.mean_diff), pv(a.p_corrected)]
+          })} />
+        <p>
           <strong>A feature we rejected.</strong> The number of pets each rescuer listed would add {sign(resc.qwk.mean - dep.qwk.mean)} QWK
           and {sign(resc.longstay_auc.mean - dep.longstay_auc.mean)} AUC. In the dataset it counts the rescuer's listings over the whole
           period, including ones made after the pet being scored, which the platform could not know when the pet is listed.
@@ -131,7 +149,10 @@ export default function Models() {
           <strong>Is the "% chance of still waiting" an honest number?</strong> Yes, as far as the data can tell. On
           out-of-fold predictions, pets given a probability actually waited that often: expected calibration error{' '}
           <strong>{f(ls.ece)}</strong> (95% CI {f(cal.ci.ece[0])} to {f(cal.ci.ece[1])}, from resampling {cal.bootstrap.replicates} sets
-          of rescuers), calibration slope {f(ls.slope, 2)} (ideal 1). Recalibrating (isotonic or Platt, each fold fitted on
+          of rescuers), calibration slope {f(ls.slope, 2)} (ideal 1). Most of that is sampling noise: if the model were
+          perfectly calibrated, outcomes drawn from its own probabilities would give an ECE of {f(cal.noise.null_ece_mean)} on
+          average (p = {f(cal.noise.p_value_vs_perfect, 2)} for ours), and the debiased ECE (Bröcker 2012) is{' '}
+          {f(cal.noise.ece_debiased)}. Recalibrating (isotonic or Platt, each fold fitted on
           the other folds only) lowers it to {f(cal.recalibration.isotonic)} / {f(cal.recalibration.platt)}, but the
           improvement's confidence interval includes zero, so by the rule we set before running it, the model ships
           {cal.recalibration_shipped ? ' recalibrated.' : ' unchanged.'} The expected stay behind each care goal is calibrated
@@ -186,6 +207,15 @@ export default function Models() {
           ({wr.n_pets.toLocaleString()} pets, {wr.n_rescuers} rescuers), Spearman is {f(wr.rho)} (95% CI {f(wr.ci95[0])} to {f(wr.ci95[1])}),
           so it is not just a matter of "good rescuers take good photos". Added to species, age and photo count, it raises long-stay AUC from {f(ev.transfer.auc_type_age_photos)} to {f(ev.transfer.auc_plus_appeal)}.
         </p>
+        <p>
+          <strong>Photos in both datasets.</strong> Both datasets come from PetFinder.my, and {ov.pawpularity_photos_matched.toLocaleString()} Pawpularity
+          training photos are near-copies (cosine ≥ {ov.similarity_threshold}) of {ov.adoption_pets_matched.toLocaleString()} adoption pets' photos, so
+          those pets are not an independent test. Retrained without those photos and tested only on the other{' '}
+          {(ov.adoption_pets_with_photo - ov.adoption_pets_matched).toLocaleString()} pets, the appeal score still gives Spearman{' '}
+          {f(ov.spearman_clean_head.unmatched, 2)} (shipped model: {f(ov.spearman_full_head.all, 2)}), and the long-stay share still falls from{' '}
+          {pct(ov.clean_head_unmatched_long_stay_by_quintile[0])} in the lowest appeal quintile to{' '}
+          {pct(ov.clean_head_unmatched_long_stay_by_quintile[4])} in the highest.
+        </p>
         <p className="rounded-xl bg-bowl-50 p-3">
           <strong>What this does not show:</strong> the score rates the pet and the photo together. It identifies listings at
           risk, which is how FullBowl uses it. It does not prove that a better photo of the same pet makes it adopted faster.
@@ -218,7 +248,19 @@ export default function Models() {
           ['Bot model', `all (${cvAll.n.toLocaleString()})`, f(cvAll.gbm_pr_auc), pct(cvAll.gbm_recall_at_1pct_fpr, 1)],
           ['Hand-written rules', `3–30 requests (${cvLand.n.toLocaleString()})`, f(cvLand.rule_pr_auc), pct(cvLand.rule_recall_at_1pct_fpr, 1)],
           ['Bot model', `3–30 requests (${cvLand.n.toLocaleString()})`, f(cvLand.gbm_pr_auc), pct(cvLand.gbm_recall_at_1pct_fpr, 1)],
+          ['Bot model', `never asked for robots.txt (${m3.robots_txt.without_them.n.toLocaleString()})`, f(m3.robots_txt.without_them.gbm_pr_auc), pct(m3.robots_txt.without_them.gbm_recall_at_1pct_fpr, 1)],
+          ['Bot model, trained on earlier weeks', `later weeks (${m3.time_ordered.pooled.n.toLocaleString()})`, f(m3.time_ordered.pooled.gbm_pr_auc), pct(m3.time_ordered.pooled.gbm_recall_at_1pct_fpr, 1)],
         ]} />
+        <p>
+          <strong>The fairest test is the robots.txt row.</strong> The dataset's labelling marks every session that requests
+          robots.txt as a robot (Lagopoulos &amp; Tsoumakas 2020); {m3.robots_txt.sessions.toLocaleString()} sessions did, all
+          labelled robots, and our features can see that request. Those are easy by construction, so that row leaves
+          them out: bots that do not announce themselves. Trained on earlier weeks and tested on later ones (the paper's
+          own protocol), the model scores PR-AUC {f(m3.time_ordered.pooled.gbm_pr_auc)}, against{' '}
+          {f(m3.time_ordered.random_grouped_same_rows.gbm_pr_auc)} for random folds on the same sessions. With the threshold set from the training
+          weeks only, it flags {tfprRange} of later humans (target 1%); trained on the first week or so alone, more, so on
+          FullBowl the threshold is reset once about three weeks of our own traffic are logged.
+        </p>
         <p>
           <strong>Does it transfer to our page?</strong> Not fully, and we changed the design because of it. Our first
           version passed every scripted visit we tried. On the library site, API calls come from the site's own
@@ -298,8 +340,13 @@ export default function Models() {
       <Section title="5 · Care goals: what the predicted wait costs">
         <p>
           Goal = food for the expected stay + whatever care the listing says is missing, rounded up to RM 10. Expected stay
-          weights each wait class by its probability using {cc.stay_days_by_class.values.join(' / ')} days; the last
-          class is censored at 100 days, so its value is an assumption.
+          weights each wait class by its probability using {cc.stay_days_by_class.values.join(' / ')} days. The last
+          class only says "still waiting at day 100" (the data is censored there), so it counts as 100 days and no
+          longer stay is guessed. Instead, a pet still listed after {cc.goal_extension.after_days} days gets{' '}
+          {cc.goal_extension.days} more days of food added to its goal, and again every {cc.goal_extension.days} days
+          while it waits. An assumed 150-day stay used to supply {pct(cal.expected_days.tail_share_if_150)} of the
+          expected days ({pct(cal.expected_days.tail_share_if_150_high_risk)} for high-risk pets), a number the data
+          could not check.
         </p>
         <Table head={['Item', 'RM', 'Source']} rows={[
           ['Food per day, dog', cc.food_per_day.dog.value, cc.food_per_day.dog.source],
@@ -366,7 +413,7 @@ export default function Models() {
           * Base case: {pct(cost.giving.donor_rate.base, 1)} of active users give RM {cost.giving.gift_rm} once a month, a quarter of the{' '}
           <a className="underline" href={cost.sources.benchmark} target="_blank" rel="noreferrer">M+R benchmark</a> ({pct(cost.giving.donor_rate.benchmark, 1)} of
           nonprofit website visitors give, US 2025 data); plus a sponsor's 1:1 match, mission bounties and the pets' half of Studio unlocks
-          ({pct(cost.giving.studio_unlock_rate)} of users at RM {cost.giving.studio_rm}). ** Optional tips (assumed {pct(cost.giving.tip_share)} on average),
+          ({pct(cost.giving.studio_unlock_rate)} of users at RM {cost.giving.studio_rm}). ** Optional tips ({pct(cost.giving.tip_share, 2)} of gifts on average, as measured with a 10% default by Altmann et al. 2014),
           the platform half of Studio, and the {pct(cost.giving.sponsor_fee)} fee sponsors pay on top of their match and bounties.
         </p>
         <p>
@@ -384,6 +431,28 @@ export default function Models() {
           RM 50 ({pct(cost.stripe_fee_examples_rm['50'] / 50)}). That is why the smallest suggested amount is RM 10. The model counts these fees
           separately: they come out of the gift, not out of the running cost.
         </p>
+      </Section>
+
+      <Section title="Intended use, and what the models must not be used for">
+        <p>Written in the spirit of a model card (Mitchell et al. 2019): what each model is for, and where it must stop.</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li><strong>Need Engine.</strong> For: ordering the donation feed so overlooked pets are seen first, and sizing
+            a care goal. Not for: deciding which animals get care, treatment, space or euthanasia; judging a rescuer; or
+            telling an adopter a pet is less adoptable. A high risk score means &ldquo;help this pet sooner&rdquo;, never
+            &ldquo;give up on it&rdquo;.</li>
+          <li><strong>Photo appeal.</strong> For: suggesting which of a rescuer's photos to lead with. Not for: ranking or
+            hiding pets by looks, or scoring any picture that is not of a pet.</li>
+          <li><strong>Abuse Shield.</strong> For: deciding whether a share visit earns a sponsor bounty. Not for: blocking
+            anyone from viewing pets, giving or adopting; refused visits still see the page, they just do not pay out.</li>
+          <li><strong>Suggested amounts.</strong> For: choosing which three amounts to show. Every amount stays editable.
+            The bandit learns only which set was shown and whether a gift followed; a hashed visitor id just keeps one
+            visitor's set stable, and no profile of the donor is used.</li>
+          <li><strong>Outside Malaysia or PetFinder.my.</strong> The models learned from historical PetFinder.my listings
+            and Malaysian prices. Elsewhere, retrain and re-check calibration before use.</li>
+          <li><strong>After launch.</strong> Calibration is rechecked against real adoption outcomes as they arrive (probabilities
+            degrade when listings change: Ovadia et al. 2019); the bot threshold is reset once about three weeks of
+            FullBowl's own traffic are logged (section 3).</li>
+        </ul>
       </Section>
 
       <Section title="Limits we know about">

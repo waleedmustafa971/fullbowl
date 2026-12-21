@@ -1,0 +1,1221 @@
+{
+ "method": "3 fold seeds x StratifiedGroupKFold(5) by RescuerID; Nadeau & Bengio (2003) corrected resampled t-test on paired per-fold differences vs the deployed model",
+ "seeds": [
+  42,
+  7,
+  2027
+ ],
+ "deployed": "deployed",
+ "rps_class_prior": 0.1643,
+ "summary": {
+  "listing fields only": {
+   "qwk": {
+    "mean": 0.3614,
+    "sd": 0.0153
+   },
+   "longstay_auc": {
+    "mean": 0.746,
+    "sd": 0.002
+   },
+   "longstay_brier": {
+    "mean": 0.17,
+    "sd": 0.0003
+   },
+   "rps": {
+    "mean": 0.1459,
+    "sd": 0.0002
+   },
+   "logloss": {
+    "mean": 1.3697,
+    "sd": 0.0006
+   }
+  },
+  "deployed": {
+   "qwk": {
+    "mean": 0.4168,
+    "sd": 0.0074
+   },
+   "longstay_auc": {
+    "mean": 0.7713,
+    "sd": 0.0018
+   },
+   "longstay_brier": {
+    "mean": 0.1629,
+    "sd": 0.0003
+   },
+   "rps": {
+    "mean": 0.1412,
+    "sd": 0.0002
+   },
+   "logloss": {
+    "mean": 1.3442,
+    "sd": 0.0018
+   }
+  },
+  "deployed + description text": {
+   "qwk": {
+    "mean": 0.4218,
+    "sd": 0.0022
+   },
+   "longstay_auc": {
+    "mean": 0.7718,
+    "sd": 0.0023
+   },
+   "longstay_brier": {
+    "mean": 0.1629,
+    "sd": 0.0007
+   },
+   "rps": {
+    "mean": 0.1411,
+    "sd": 0.0003
+   },
+   "logloss": {
+    "mean": 1.3448,
+    "sd": 0.0015
+   }
+  },
+  "ordinal (4 cumulative models)": {
+   "qwk": {
+    "mean": 0.4201,
+    "sd": 0.003
+   },
+   "longstay_auc": {
+    "mean": 0.7714,
+    "sd": 0.0021
+   },
+   "longstay_brier": {
+    "mean": 0.1626,
+    "sd": 0.0006
+   },
+   "rps": {
+    "mean": 0.1414,
+    "sd": 0.0001
+   },
+   "logloss": {
+    "mean": 1.3806,
+    "sd": 0.0097
+   }
+  },
+  "regression on the class index": {
+   "qwk": {
+    "mean": 0.4187,
+    "sd": 0.003
+   },
+   "longstay_auc": {
+    "mean": 0.7634,
+    "sd": 0.0016
+   }
+  },
+  "breed by frequency": {
+   "qwk": {
+    "mean": 0.4205,
+    "sd": 0.0045
+   },
+   "longstay_auc": {
+    "mean": 0.7736,
+    "sd": 0.0024
+   },
+   "longstay_brier": {
+    "mean": 0.1623,
+    "sd": 0.0007
+   },
+   "rps": {
+    "mean": 0.1408,
+    "sd": 0.0002
+   },
+   "logloss": {
+    "mean": 1.3406,
+    "sd": 0.0012
+   }
+  }
+ },
+ "tests_vs_deployed": [
+  {
+   "variant": "listing fields only",
+   "metric": "qwk",
+   "mean_diff": -0.0552,
+   "ci95": [
+    -0.0867,
+    -0.0238
+   ],
+   "p_corrected": 0.0021,
+   "p_naive": 1e-06,
+   "paired_folds": 15
+  },
+  {
+   "variant": "listing fields only",
+   "metric": "auc",
+   "mean_diff": -0.0256,
+   "ci95": [
+    -0.0314,
+    -0.0197
+   ],
+   "p_corrected": 0.0,
+   "p_naive": 0.0,
+   "paired_folds": 15
+  },
+  {
+   "variant": "deployed + description text",
+   "metric": "qwk",
+   "mean_diff": 0.0058,
+   "ci95": [
+    -0.0141,
+    0.0256
+   ],
+   "p_corrected": 0.5445,
+   "p_naive": 0.197293,
+   "paired_folds": 15
+  },
+  {
+   "variant": "deployed + description text",
+   "metric": "auc",
+   "mean_diff": 0.0007,
+   "ci95": [
+    -0.0031,
+    0.0045
+   ],
+   "p_corrected": 0.7106,
+   "p_naive": 0.423087,
+   "paired_folds": 15
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "metric": "qwk",
+   "mean_diff": 0.0036,
+   "ci95": [
+    -0.0221,
+    0.0292
+   ],
+   "p_corrected": 0.7695,
+   "p_naive": 0.525532,
+   "paired_folds": 15
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "metric": "auc",
+   "mean_diff": -0.0001,
+   "ci95": [
+    -0.0022,
+    0.002
+   ],
+   "p_corrected": 0.9255,
+   "p_naive": 0.838714,
+   "paired_folds": 15
+  },
+  {
+   "variant": "regression on the class index",
+   "metric": "qwk",
+   "mean_diff": 0.0026,
+   "ci95": [
+    -0.0148,
+    0.02
+   ],
+   "p_corrected": 0.7547,
+   "p_naive": 0.498734,
+   "paired_folds": 15
+  },
+  {
+   "variant": "regression on the class index",
+   "metric": "auc",
+   "mean_diff": -0.0086,
+   "ci95": [
+    -0.0144,
+    -0.0027
+   ],
+   "p_corrected": 0.007,
+   "p_naive": 8e-06,
+   "paired_folds": 15
+  },
+  {
+   "variant": "breed by frequency",
+   "metric": "qwk",
+   "mean_diff": 0.0036,
+   "ci95": [
+    -0.0225,
+    0.0297
+   ],
+   "p_corrected": 0.7716,
+   "p_naive": 0.529292,
+   "paired_folds": 15
+  },
+  {
+   "variant": "breed by frequency",
+   "metric": "auc",
+   "mean_diff": 0.0022,
+   "ci95": [
+    -0.0013,
+    0.0058
+   ],
+   "p_corrected": 0.1972,
+   "p_naive": 0.010531,
+   "paired_folds": 15
+  }
+ ],
+ "pooled": [
+  {
+   "variant": "listing fields only",
+   "seed": 42,
+   "qwk": 0.3466,
+   "longstay_auc": 0.7445,
+   "longstay_brier": 0.1703,
+   "rps": 0.1461,
+   "logloss": 1.3699
+  },
+  {
+   "variant": "deployed",
+   "seed": 42,
+   "qwk": 0.409,
+   "longstay_auc": 0.7695,
+   "longstay_brier": 0.1632,
+   "rps": 0.1413,
+   "logloss": 1.3459
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 42,
+   "qwk": 0.4203,
+   "longstay_auc": 0.7691,
+   "longstay_brier": 0.1635,
+   "rps": 0.1413,
+   "logloss": 1.346
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 42,
+   "qwk": 0.4234,
+   "longstay_auc": 0.769,
+   "longstay_brier": 0.1631,
+   "rps": 0.1413,
+   "logloss": 1.3748
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 42,
+   "qwk": 0.4152,
+   "longstay_auc": 0.762
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 42,
+   "qwk": 0.4211,
+   "longstay_auc": 0.7708,
+   "longstay_brier": 0.1631,
+   "rps": 0.141,
+   "logloss": 1.3409
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 7,
+   "qwk": 0.3772,
+   "longstay_auc": 0.7452,
+   "longstay_brier": 0.17,
+   "rps": 0.1459,
+   "logloss": 1.3701
+  },
+  {
+   "variant": "deployed",
+   "seed": 7,
+   "qwk": 0.4176,
+   "longstay_auc": 0.7714,
+   "longstay_brier": 0.1626,
+   "rps": 0.141,
+   "logloss": 1.3444
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 7,
+   "qwk": 0.4244,
+   "longstay_auc": 0.7732,
+   "longstay_brier": 0.1622,
+   "rps": 0.1408,
+   "logloss": 1.3452
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 7,
+   "qwk": 0.4174,
+   "longstay_auc": 0.7725,
+   "longstay_brier": 0.162,
+   "rps": 0.1415,
+   "logloss": 1.3918
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 7,
+   "qwk": 0.4199,
+   "longstay_auc": 0.7632
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 7,
+   "qwk": 0.4158,
+   "longstay_auc": 0.7748,
+   "longstay_brier": 0.1618,
+   "rps": 0.1407,
+   "logloss": 1.3416
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 2027,
+   "qwk": 0.3603,
+   "longstay_auc": 0.7482,
+   "longstay_brier": 0.1697,
+   "rps": 0.1458,
+   "logloss": 1.369
+  },
+  {
+   "variant": "deployed",
+   "seed": 2027,
+   "qwk": 0.4238,
+   "longstay_auc": 0.7731,
+   "longstay_brier": 0.1629,
+   "rps": 0.1412,
+   "logloss": 1.3423
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 2027,
+   "qwk": 0.4208,
+   "longstay_auc": 0.773,
+   "longstay_brier": 0.163,
+   "rps": 0.1412,
+   "logloss": 1.3431
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 2027,
+   "qwk": 0.4195,
+   "longstay_auc": 0.7727,
+   "longstay_brier": 0.1626,
+   "rps": 0.1413,
+   "logloss": 1.3752
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 2027,
+   "qwk": 0.4209,
+   "longstay_auc": 0.7651
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 2027,
+   "qwk": 0.4247,
+   "longstay_auc": 0.7751,
+   "longstay_brier": 0.162,
+   "rps": 0.1408,
+   "logloss": 1.3393
+  }
+ ],
+ "per_fold": [
+  {
+   "variant": "listing fields only",
+   "seed": 42,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.32535891240635995,
+   "auc": 0.7538512597229334
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 42,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.32738874884094005,
+   "auc": 0.7381624904247405
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 42,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.3576037681412544,
+   "auc": 0.7641626729423215
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 42,
+   "fold": 3,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.3736088702996012,
+   "auc": 0.736316125341079
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 42,
+   "fold": 4,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.3445937184050418,
+   "auc": 0.7399828799316966
+  },
+  {
+   "variant": "deployed",
+   "seed": 42,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.41586701744863075,
+   "auc": 0.7784912996366882
+  },
+  {
+   "variant": "deployed",
+   "seed": 42,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4137454992727301,
+   "auc": 0.7719691711212939
+  },
+  {
+   "variant": "deployed",
+   "seed": 42,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.40675663976089704,
+   "auc": 0.7844102331523828
+  },
+  {
+   "variant": "deployed",
+   "seed": 42,
+   "fold": 3,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.3801266320262354,
+   "auc": 0.7665225332277087
+  },
+  {
+   "variant": "deployed",
+   "seed": 42,
+   "fold": 4,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.4233859714964828,
+   "auc": 0.7562231669472087
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 42,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.41312526796518134,
+   "auc": 0.7792061646530294
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 42,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.41326417787095615,
+   "auc": 0.7692358320727636
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 42,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4372827362894054,
+   "auc": 0.7822819675395247
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 42,
+   "fold": 3,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4131571720644399,
+   "auc": 0.7724507085643869
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 42,
+   "fold": 4,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.4236616328700077,
+   "auc": 0.7551017361164873
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 42,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.42186102994596253,
+   "auc": 0.7800792780357862
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 42,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.41999936048091835,
+   "auc": 0.7692308543205506
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 42,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.44444586469567615,
+   "auc": 0.7825430229889189
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 42,
+   "fold": 3,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4111809698251274,
+   "auc": 0.7675996831264853
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 42,
+   "fold": 4,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.4189419861266124,
+   "auc": 0.7556950769850099
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 42,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.4184602236785798,
+   "auc": 0.7691749765374817
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 42,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4145932785005121,
+   "auc": 0.7563058441576399
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 42,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.42401484774512166,
+   "auc": 0.7787936694053521
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 42,
+   "fold": 3,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.40962004918024353,
+   "auc": 0.7625121028078514
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 42,
+   "fold": 4,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.4106881217606094,
+   "auc": 0.7506237544265552
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 42,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.42233693042586473,
+   "auc": 0.7841843945131775
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 42,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4212308397294756,
+   "auc": 0.7710903213139054
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 42,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.43666989726877936,
+   "auc": 0.7837841425407001
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 42,
+   "fold": 3,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4125649981054035,
+   "auc": 0.7689562978611038
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 42,
+   "fold": 4,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.4119297192632638,
+   "auc": 0.7558891707826348
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 7,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.37839000614548157,
+   "auc": 0.7627766324308047
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 7,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.38686851317212956,
+   "auc": 0.7426670796357393
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 7,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.375344291629904,
+   "auc": 0.7466160963914061
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 7,
+   "fold": 3,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.35203516763769893,
+   "auc": 0.7367219935368424
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 7,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.3928675136984323,
+   "auc": 0.7442643693336854
+  },
+  {
+   "variant": "deployed",
+   "seed": 7,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.3996442303500817,
+   "auc": 0.7910099542618264
+  },
+  {
+   "variant": "deployed",
+   "seed": 7,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4245258199556772,
+   "auc": 0.7672049091698493
+  },
+  {
+   "variant": "deployed",
+   "seed": 7,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4216560145386232,
+   "auc": 0.7705698696658546
+  },
+  {
+   "variant": "deployed",
+   "seed": 7,
+   "fold": 3,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.39329539239101785,
+   "auc": 0.7662402870155121
+  },
+  {
+   "variant": "deployed",
+   "seed": 7,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.444976980556265,
+   "auc": 0.7741500528122525
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 7,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.44348135488935325,
+   "auc": 0.7926111200247922
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 7,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.42229735424866155,
+   "auc": 0.7670107768335411
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 7,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4204843892599185,
+   "auc": 0.776269395949769
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 7,
+   "fold": 3,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.3951194983013355,
+   "auc": 0.7675574705652057
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 7,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4416419006540655,
+   "auc": 0.7736934468796761
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 7,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.446467427354845,
+   "auc": 0.7907467564579619
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 7,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.3877642361108229,
+   "auc": 0.7681340895829474
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 7,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4103854091723076,
+   "auc": 0.7714630996463029
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 7,
+   "fold": 3,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.3934491914896677,
+   "auc": 0.76445252277699
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 7,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4428459210985687,
+   "auc": 0.7757052636211601
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 7,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.4330171993745988,
+   "auc": 0.7778028093480828
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 7,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.42163662642928457,
+   "auc": 0.7577753872276409
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 7,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.40584783682155523,
+   "auc": 0.7671650871521449
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 7,
+   "fold": 3,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.39445628553394474,
+   "auc": 0.7514521091526009
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 7,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4436684750839258,
+   "auc": 0.765538905025966
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 7,
+   "fold": 0,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.44723574744392813,
+   "auc": 0.7983805917170167
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 7,
+   "fold": 1,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.38925400583743075,
+   "auc": 0.7675151890577945
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 7,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.425826411426653,
+   "auc": 0.7712844536502136
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 7,
+   "fold": 3,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.3633981209972349,
+   "auc": 0.7696560060694402
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 7,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4415634883759021,
+   "auc": 0.7773270398732506
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 2027,
+   "fold": 0,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.35206660803090983,
+   "auc": 0.761269329198564
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 2027,
+   "fold": 1,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.3767320641312033,
+   "auc": 0.7595234746066319
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 2027,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.33886225325432884,
+   "auc": 0.7375654367009671
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 2027,
+   "fold": 3,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.37398839021165475,
+   "auc": 0.7597958015425501
+  },
+  {
+   "variant": "listing fields only",
+   "seed": 2027,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.3580948025095906,
+   "auc": 0.7321051734002288
+  },
+  {
+   "variant": "deployed",
+   "seed": 2027,
+   "fold": 0,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.440528099644261,
+   "auc": 0.7915471321673697
+  },
+  {
+   "variant": "deployed",
+   "seed": 2027,
+   "fold": 1,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.44754800540256545,
+   "auc": 0.7851086089309225
+  },
+  {
+   "variant": "deployed",
+   "seed": 2027,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4182176429716046,
+   "auc": 0.7563948906138952
+  },
+  {
+   "variant": "deployed",
+   "seed": 2027,
+   "fold": 3,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4043398726236973,
+   "auc": 0.7838792729163266
+  },
+  {
+   "variant": "deployed",
+   "seed": 2027,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4077895741282661,
+   "auc": 0.7554528650646951
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 2027,
+   "fold": 0,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.4411533481337313,
+   "auc": 0.7921084005565128
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 2027,
+   "fold": 1,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.43450586803862357,
+   "auc": 0.782938188627657
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 2027,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4144823515822694,
+   "auc": 0.7571067091803577
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 2027,
+   "fold": 3,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4139146677269575,
+   "auc": 0.7901119717706142
+  },
+  {
+   "variant": "deployed + description text",
+   "seed": 2027,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4011641515972397,
+   "auc": 0.7515530102983893
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 2027,
+   "fold": 0,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.44263311485210144,
+   "auc": 0.7905318723028705
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 2027,
+   "fold": 1,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.45195654102976934,
+   "auc": 0.7867877999301071
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 2027,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.4129480656171619,
+   "auc": 0.7571299386906852
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 2027,
+   "fold": 3,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.40051148305922213,
+   "auc": 0.7804639818146119
+  },
+  {
+   "variant": "ordinal (4 cumulative models)",
+   "seed": 2027,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.3906110071939085,
+   "auc": 0.7572303274359651
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 2027,
+   "fold": 0,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.4335930425801947,
+   "auc": 0.7842893512732776
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 2027,
+   "fold": 1,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.4581255091988604,
+   "auc": 0.7797495939390876
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 2027,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.40789734440674774,
+   "auc": 0.7566924495795182
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 2027,
+   "fold": 3,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.400770108886943,
+   "auc": 0.7680284506193154
+  },
+  {
+   "variant": "regression on the class index",
+   "seed": 2027,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4047278663251487,
+   "auc": 0.7449476278496612
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 2027,
+   "fold": 0,
+   "n_train": 11997,
+   "n_test": 2996,
+   "qwk": 0.43845570959422686,
+   "auc": 0.7979256847474347
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 2027,
+   "fold": 1,
+   "n_train": 11988,
+   "n_test": 3005,
+   "qwk": 0.45635097212798814,
+   "auc": 0.7821931025691182
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 2027,
+   "fold": 2,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.41340695616910983,
+   "auc": 0.7608588281818207
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 2027,
+   "fold": 3,
+   "n_train": 11999,
+   "n_test": 2994,
+   "qwk": 0.40634835990121954,
+   "auc": 0.7858515689598433
+  },
+  {
+   "variant": "breed by frequency",
+   "seed": 2027,
+   "fold": 4,
+   "n_train": 11989,
+   "n_test": 3004,
+   "qwk": 0.4097782021080312,
+   "auc": 0.7577193908986884
+  }
+ ]
+}

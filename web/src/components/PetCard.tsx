@@ -3,7 +3,7 @@ import { ageLabel, riskBand, type Pet } from '../lib/pets'
 import ProgressBar from './ProgressBar'
 import { rm } from '../lib/money'
 
-export default function PetCard({ pet, raisedRm }: { pet: Pet; raisedRm: number }) {
+export default function PetCard({ pet, raisedRm, goalRm = pet.goalRm }: { pet: Pet; raisedRm: number; goalRm?: number }) {
   const risk = riskBand(pet.longStay)
   const pct = Math.round(pet.longStay * 100)
   return (
@@ -25,8 +25,8 @@ export default function PetCard({ pet, raisedRm }: { pet: Pet; raisedRm: number 
           <span className="hidden sm:inline">{risk.label} · {pct}%</span>
         </span>
         <div className="mt-auto pt-1">
-          <ProgressBar value={raisedRm} max={pet.goalRm} />
-          <p className="mt-1 text-[11px] text-ink/70 sm:text-xs">{rm(raisedRm)} of {rm(pet.goalRm)}<span className="hidden sm:inline"> care</span> goal</p>
+          <ProgressBar value={raisedRm} max={goalRm} />
+          <p className="mt-1 text-[11px] text-ink/70 sm:text-xs">{rm(raisedRm)} of {rm(goalRm)}<span className="hidden sm:inline"> care</span> goal</p>
         </div>
       </div>
     </Link>

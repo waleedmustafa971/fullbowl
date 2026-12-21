@@ -67,6 +67,7 @@ t0 = time.time()
 r = r[r.sid.isin(S.index)].copy()
 r["resource"] = r.resource.cat.remove_unused_categories()
 r["kind"] = r.resource.map(kind_of)  # on a categorical: classifies each distinct path once
+r["is_robots"] = r.resource.map(lambda s: "robots.txt" in str(s).lower()).astype(bool)
 r["tsec"] = r.ts.astype("int64") / 1e9
 feats = {}
 for sid, g in r.groupby("sid", sort=False, observed=True):
@@ -120,6 +121,39 @@ at_thr = {"threshold": round(thr, 6), "human_fpr": round(float((oof[y == 0] >= t
           "robot_recall": round(float((oof[y == 1] >= thr).mean()), 4)}
 print("threshold:", at_thr)
 
+# %% Robustness 1: sessions that requested robots.txt
+# The dataset's labelling marks any session that requests /robots.txt as a robot (Lagopoulos & Tsoumakas 2020,
+# the paper behind Zenodo 3477932), and our share_other feature counts that request. Those sessions are easy by
+# construction, so the scores are also reported without them: bots that do not announce themselves.
+rh = r.groupby("sid", observed=True).is_robots.any().reindex(S.index).fillna(False).values.astype(bool)
+def summary(yt, s):
+    return {"n": int(len(yt)), "robot_share": round(float(yt.mean()), 4), "gbm_pr_auc": round(average_precision_score(yt, s), 4),
+            "gbm_roc_auc": round(roc_auc_score(yt, s), 4), "gbm_recall_at_1pct_fpr": round(recall_at_fpr(yt, s), 4)}
+robots_txt = {"sessions": int(rh.sum()), "share_of_sessions": round(float(rh.mean()), 4),
+              "robot_share_among_them": round(float(y[rh].mean()), 4), "humans_among_them": int((rh & (y == 0)).sum()),
+              "share_of_robots": round(float(rh[y == 1].mean()), 4),
+              "without_them": summary(y[~rh], oof[~rh])}
+print("robots.txt:", json.dumps(robots_txt, indent=1))
+
+# %% Robustness 2: time order (the paper's own protocol)
+# Sessions sorted by start time into 6 equal blocks; train on blocks before k, test on block k. The threshold is set
+# as deployed (99th percentile of out-of-fold human scores) but only inside the training blocks, so the human false
+# positive rate on the later block shows whether the 1% target holds over time.
+order = np.argsort(S.t0.values, kind="stable"); blocks = np.array_split(order, 6)
+oof_t = np.full(len(y), np.nan); tblocks = []
+for k in range(1, 6):
+    tr, te = np.concatenate(blocks[:k]), blocks[k]
+    s_te = lgb.LGBMClassifier(**PARAMS).fit(X.iloc[tr], y[tr]).predict_proba(X.iloc[te])[:, 1]; oof_t[te] = s_te
+    inner = np.zeros(len(tr))
+    for itr, iva in StratifiedGroupKFold(5, shuffle=True, random_state=42).split(X.iloc[tr], y[tr], groups[tr]):
+        inner[iva] = lgb.LGBMClassifier(**PARAMS).fit(X.iloc[tr[itr]], y[tr[itr]]).predict_proba(X.iloc[tr[iva]])[:, 1]
+    thr_k = float(np.quantile(inner[y[tr] == 0], 0.99))
+    tblocks.append({"test_block": k, "train_sessions": int(len(tr)), "test_from": str(S.t0.values[te].min())[:10],
+                    **summary(y[te], s_te), "human_fpr_at_train_threshold": round(float((s_te[y[te] == 0] >= thr_k).mean()), 4)})
+mt = ~np.isnan(oof_t)
+time_ordered = {"pooled": summary(y[mt], oof_t[mt]), "random_grouped_same_rows": summary(y[mt], oof[mt]), "blocks": tblocks}
+print("time order:", json.dumps(time_ordered, indent=1))
+
 # %% Leakage audit: if a single feature or a tiny tree reproduces the labels, they are rule-generated
 single = {f: round(max(a, 1 - a), 4) for f in FEATURES for a in [roc_auc_score(y, X[f].fillna(-1).values)]}
 shallow = {}
@@ -163,5 +197,6 @@ json.dump(fix, open(f"{ROOT}/web/tests/fixtures/session_parity.json", "w"))
 
 json.dump({"version": 2, "match": match, "n_sessions": int(len(y)), "robot_share": round(float(y.mean()), 4),
            "n_ips": int(len(np.unique(groups))), "features": FEATURES, "cv": cvres, "deployed_threshold": at_thr,
-           "audit": audit}, open(f"{ROOT}/artifacts/m3_abuse_shield.json", "w"), indent=1)
+           "audit": audit, "robots_txt": robots_txt, "time_ordered": time_ordered},
+          open(f"{ROOT}/artifacts/m3_abuse_shield.json", "w"), indent=1)
 print("saved artifacts/m3_abuse_shield.json and fixtures")

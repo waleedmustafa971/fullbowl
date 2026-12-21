@@ -4,7 +4,8 @@
 # must be honest, not only its ranking. This notebook measures, on the deployed model's out-of-fold predictions
 # (m1_need_engine.py, 5 folds grouped by rescuer, seed 42):
 #   1. Calibration of P(long stay): reliability table, ECE / MCE, Brier decomposition, calibration slope/intercept,
-#      with 95% confidence intervals from a rescuer-level bootstrap.
+#      with 95% confidence intervals from a rescuer-level bootstrap; then how much of the ECE is sampling noise
+#      (ECE under a perfectly calibrated simulation, debiased ECE, ECE-sweep).
 #   2. Cross-fitted recalibration (isotonic and Platt; each fold calibrated only on the OTHER folds' predictions):
 #      does it help enough to ship?
 #   3. Ranking as the product uses it: precision / lift of the top 10% and 20% ("most overlooked" feed).
@@ -104,6 +105,35 @@ raw_ci = {k: boot_ci(lambda a, b, k=k: metrics(a, b)[k], long, p) for k in ("auc
 print("raw:", {k: round(v, 4) for k, v in raw.items()}, raw_ci)
 print("reliability (equal-count bins):"); print(pd.DataFrame(rel_rows).to_string(index=False))
 
+# %% 1b. How much of that ECE is sampling noise?
+# Binned ECE is biased upward: even a perfectly calibrated model shows a positive ECE on a finite sample
+# (Bröcker 2012; Ferro & Fricker 2012; Roelofs et al. 2022). Three checks:
+#   (a) a perfectly calibrated world: draw outcomes from the model's own probabilities (same pets, same p) and
+#       compute ECE each time. Its distribution is what pure noise looks like; p = share of draws at least as large.
+#   (b) debiased ECE: subtract each bin's binomial variance from the squared gap, then take the square root.
+#   (c) ECE-sweep (Roelofs 2022): the largest equal-count bin count whose observed rates still rise monotonically.
+def ece_debiased(yt, pr, bins=10):
+    edges = np.quantile(pr, np.linspace(0, 1, bins + 1)); idx = np.clip(np.digitize(pr, edges[1:-1]), 0, bins - 1)
+    s = 0.0
+    for b in range(bins):
+        m = idx == b; n = m.sum(); ob = yt[m].mean()
+        s += m.mean() * ((ob - pr[m].mean()) ** 2 - ob * (1 - ob) / (n - 1))
+    return float(np.sign(s) * np.sqrt(abs(s)))
+def ece_sweep(yt, pr):
+    best = 1
+    for b in range(2, 200):
+        edges = np.quantile(pr, np.linspace(0, 1, b + 1)); idx = np.clip(np.digitize(pr, edges[1:-1]), 0, b - 1)
+        if np.all(np.diff([yt[idx == k].mean() for k in range(b)]) >= 0): best = b
+        else: break
+    return ece(yt, pr, best)[0], best
+rng_null = np.random.default_rng(0)
+null = np.array([ece(rng_null.binomial(1, p), p)[0] for _ in range(int(os.environ.get("NULL_DRAWS", "500")))])
+sw, sw_bins = ece_sweep(long, p)
+noise = {"null_ece_mean": round(float(null.mean()), 4), "null_ece_95pct": round(float(np.quantile(null, 0.95)), 4),
+         "p_value_vs_perfect": round(float((null >= raw["ece"]).mean()), 3), "draws": int(len(null)),
+         "ece_debiased": round(ece_debiased(long, p), 4), "ece_sweep": round(float(sw), 4), "sweep_bins": int(sw_bins)}
+print("ECE vs noise:", noise)
+
 # %% 2. Cross-fitted recalibration: fold k's calibrator is fitted on the other folds' OOF predictions only
 def crossfit(make):
     out = np.zeros_like(p)
@@ -161,6 +191,12 @@ days_cal = [{"bin": b, "n": int((db == b).sum()), "pred_days": round(float(days_
 days_summary = {"mean_pred_days": round(float(days_pred.mean()), 1), "mean_observed_days": round(float(days_true.mean()), 1),
                 "mae_binned_days": round(float(np.mean([abs(r["pred_days"] - r["observed_days"]) for r in days_cal])), 2),
                 "spearman_pred_vs_true": round(float(pd.Series(days_pred).corr(pd.Series(days_true), method="spearman")), 4)}
+# Why the last class counts as 100 days (care_costs.json): the earlier assumption of 150 days for "still waiting at
+# day 100" supplied most of the expected stay, a share no data can check because outcomes stop at day 100.
+OLD = np.array(CLASS_DAYS[:4] + [150.0])
+days_summary["tail_share_if_150"] = round(float((P[:, 4] * 150).sum() / (P @ OLD).sum()), 4)
+hi = P[:, 4] >= 0.45
+days_summary["tail_share_if_150_high_risk"] = round(float((P[hi, 4] * 150).sum() / (P[hi] @ OLD).sum()), 4)
 print("expected stay (days):", days_summary)
 
 # %% 4. Error analysis by slice
@@ -232,7 +268,7 @@ except ImportError:
 out = {
     "source": "m1_oof_proba.npy (deployed variant, StratifiedGroupKFold(5) by RescuerID, seed 42)",
     "n": len(df), "rescuers": int(len(uniq)), "bootstrap": {"unit": "rescuer", "replicates": B},
-    "long_stay": {k: round(float(v), 4) for k, v in raw.items()}, "long_stay_ci": raw_ci,
+    "long_stay": {k: round(float(v), 4) for k, v in raw.items()}, "long_stay_ci": raw_ci, "ece_noise": noise,
     "brier_decomposition": {"reliability": round(rel, 5), "resolution": round(res, 5), "uncertainty": round(unc, 5)},
     "reliability_equal_count": rel_rows, "reliability_equal_width": rel_rows_w,
     "recalibration": recal, "recalibration_best": best, "recalibration_shipped": bool(ship),

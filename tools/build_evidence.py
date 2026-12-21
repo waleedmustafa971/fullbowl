@@ -16,6 +16,8 @@ m4 = load("m4_bandit_sim")
 redteam = load("shield_redteam")
 parity = load("browser_parity") if os.path.exists(f"{A}/browser_parity.json") else None
 cal = load("m1_calibration_errors")
+sig = load("m1_significance")      # corrected paired tests between M1 variants
+overlap = load("m2d_overlap_check")  # photos shared by the two PetFinder datasets
 dedup = load("m2_dedup_errors")
 m4s = load("m4_sensitivity")
 cost = load("cost_model")
@@ -53,14 +55,15 @@ evidence = {
                  "spearman_cats": m2b["spearman_cats"], "n": m2b["n_with_photo"], "quintiles": m2b["quintiles"],
                  "within_rescuer": m2c["within_rescuer"], "spearman_appeal_age": m2c["spearman_appeal_age"],
                  "auc_type_age_photos": m2c["auc_type_age_photos"], "auc_plus_appeal": m2c["auc_plus_appeal"],
-                 "within_stratum": m2c["within_stratum"]},
+                 "within_stratum": m2c["within_stratum"], "overlap": overlap},
     "need": {
         "ladder": ladder,
         "variants": {v: {k: mean_std(v, k) for k in ("qwk", "longstay_auc", "longstay_brier")}
                      for v in sorted({r["variant"] for r in variants})},
         "deployed": deployed,
+        "significance": {k: sig[k] for k in ("method", "deployed", "rps_class_prior", "summary", "tests_vs_deployed")},
         # m1_calibration_errors.py: out-of-fold, rescuer-grouped; CIs from a rescuer bootstrap
-        "calibration": {"long_stay": cal["long_stay"], "ci": cal["long_stay_ci"], "bootstrap": cal["bootstrap"],
+        "calibration": {"long_stay": cal["long_stay"], "ci": cal["long_stay_ci"], "bootstrap": cal["bootstrap"], "noise": cal["ece_noise"],
                         "reliability": cal["reliability_equal_count"], "classwise": cal["classwise_calibration"],
                         "recalibration": {k: v["metrics"]["ece"] for k, v in cal["recalibration"].items()},
                         "recalibration_ci": {k: v["ece_reduction_ci"] for k, v in cal["recalibration"].items()},

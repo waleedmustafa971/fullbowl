@@ -20,6 +20,8 @@ export interface Pet {
   appealPct: number | null
   expectedDays: number
   goalRm: number
+  /** RM added to the goal for each 30 days the pet is still waiting after day 100 */
+  extendRm: number
   goalItems: [string, number][]
   /** pseudonymous rescuer id (public/demo/rescuers.json) */
   rescuer: string
@@ -53,6 +55,13 @@ export interface Ledger {
   }[]
   byPet: PetFunding[]
   adoptedPetIds: string[]
+  /** goals grown past the catalogue value because the pet is still waiting after day 100 (api/cron.ts) */
+  extendedGoals?: { petId: string; goalRm: number }[]
+}
+
+/** Current care goal of each pet whose goal has been extended; others keep the catalogue's goalRm. */
+export function goalMap(ledger: Ledger | null): Map<string, number> {
+  return new Map((ledger?.extendedGoals ?? []).map((g) => [g.petId, g.goalRm]))
 }
 
 export function useLedger(refresh = 0) {
