@@ -57,7 +57,12 @@ export interface Ledger {
   adoptedPetIds: string[]
   /** goals grown past the catalogue value because the pet is still waiting after day 100 (api/cron.ts) */
   extendedGoals?: { petId: string; goalRm: number }[]
+  /** suggested-amount bandit vs its 10% uniform holdout, per impression (api/_lib/askBandit.ts) */
+  askExperiment?: { holdoutShare: number } & Record<'thompson' | 'holdout', AskGroup>
+  /** pets listed 100+ days ago: long-stay probability predicted at listing vs observed */
+  calibrationLive?: { pets: number; predicted: number | null; observed: number | null; firstCheck: string | null }
 }
+export interface AskGroup { impressions: number; gifts: number; revenueRm: number; rmPerImpression: number | null }
 
 /** Current care goal of each pet whose goal has been extended; others keep the catalogue's goalRm. */
 export function goalMap(ledger: Ledger | null): Map<string, number> {

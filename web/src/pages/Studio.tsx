@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { drawCard, download, type CardSpec } from '../lib/card'
+import { KENNEL_TIP } from '../lib/listingTips'
 import { canRunPhotoModel, embedCrop, loadPhotoModels, modelErrorMessage, photoModelNotice, scorePhoto, type PhotoModels } from '../lib/models'
 import { framingCount, framings } from '../lib/framing'
 import { centerCrop, decode, type Crop } from '../lib/preprocess'
@@ -194,6 +195,9 @@ export default function Studio() {
       <p className="mt-2 max-w-2xl text-ink/70">
         Add up to {MAX_PHOTOS} photos of your pet. The appeal model scores each one <strong>on this device</strong> (nothing is
         uploaded), picks the best cover, finds its best framing and makes a share card.
+      </p>
+      <p className="mt-2 max-w-2xl text-sm text-ink/60">
+        Photo tip: {KENNEL_TIP.text} ({KENNEL_TIP.source}; an association, not a proven cause.)
       </p>
 
       <section className="mt-6 rounded-2xl bg-white p-6 ring-1 ring-bowl-100">

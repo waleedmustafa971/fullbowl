@@ -110,6 +110,12 @@ CREATE TABLE IF NOT EXISTS ask_impressions (
   created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (visitor_hash, pet_id)
 );
+-- Which policy chose the arm (10% uniform holdout vs Thompson sampling) and the probability that the mixed policy
+-- showed it (propensity), so real lift can be measured and future policies evaluated offline (api/_lib/askBandit.ts).
+-- Impressions logged before this column existed were all Thompson sampling.
+ALTER TABLE ask_impressions ADD COLUMN IF NOT EXISTS policy TEXT NOT NULL DEFAULT 'thompson' CHECK (policy IN ('thompson', 'holdout'));
+ALTER TABLE ask_impressions ADD COLUMN IF NOT EXISTS propensity REAL CHECK (propensity > 0 AND propensity <= 1);
+ALTER TABLE donations ADD COLUMN IF NOT EXISTS ask_policy TEXT CHECK (ask_policy IN ('thompson', 'holdout'));
 
 -- Demo seed: one simulated brand pool so judges can see matching + bounties work
 INSERT INTO match_pools (brand, budget_sen, match_ratio, bounty_sen, simulated)
@@ -214,6 +220,10 @@ ALTER TABLE pets ADD COLUMN IF NOT EXISTS rescuer_id TEXT REFERENCES rescuers(id
 ALTER TABLE pets ADD COLUMN IF NOT EXISTS listed_at  TIMESTAMPTZ NOT NULL DEFAULT now();
 ALTER TABLE pets ADD COLUMN IF NOT EXISTS extend_sen INTEGER     NOT NULL DEFAULT 0 CHECK (extend_sen >= 0);
 ALTER TABLE pets ADD COLUMN IF NOT EXISTS extensions INTEGER     NOT NULL DEFAULT 0 CHECK (extensions >= 0);
+-- Calibration monitoring: the long-stay probability as predicted when the pet was listed, frozen (a re-seed with a
+-- newer model updates long_stay but never this), compared with what happened 100 days later (api/ledger.ts).
+ALTER TABLE pets ADD COLUMN IF NOT EXISTS listed_long_stay REAL CHECK (listed_long_stay BETWEEN 0 AND 1);
+UPDATE pets SET listed_long_stay = long_stay WHERE listed_long_stay IS NULL;
 
 -- A payout batches every released item (gift + match, or mission bounty) of one rescuer. Each item points at its
 -- payout, so no item can be paid twice. In the demo payouts are simulated: no money moves.

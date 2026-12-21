@@ -30,9 +30,9 @@ if (orphaned.length) {
   process.exit(1)
 }
 for (const p of pets) {
-  // goal_sen keeps any extensions already granted (api/cron.ts); listed_at is set on first insert only
-  await sql`INSERT INTO pets (id, name, long_stay, goal_sen, extend_sen, listed, rescuer_id)
-    VALUES (${p.id}, ${p.name}, ${p.longStay}, ${p.goalRm * 100}, ${p.extendRm * 100}, true, ${p.rescuer})
+  // goal_sen keeps any extensions already granted (api/cron.ts); listed_at and listed_long_stay are set on first insert only
+  await sql`INSERT INTO pets (id, name, long_stay, listed_long_stay, goal_sen, extend_sen, listed, rescuer_id)
+    VALUES (${p.id}, ${p.name}, ${p.longStay}, ${p.longStay}, ${p.goalRm * 100}, ${p.extendRm * 100}, true, ${p.rescuer})
     ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, long_stay = EXCLUDED.long_stay,
       goal_sen = EXCLUDED.goal_sen + pets.extensions * EXCLUDED.extend_sen, extend_sen = EXCLUDED.extend_sen,
       listed = true, rescuer_id = EXCLUDED.rescuer_id`

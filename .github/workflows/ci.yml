@@ -26,6 +26,7 @@ jobs:
       - name: Tests with publishable fixtures
         run: |
           npx tsx tests/ask_bandit.test.ts
+          npx tsx tests/listing_tips.test.ts
           npx tsx tests/session_parity.test.ts
           npx tsx tests/shield_redteam.test.ts
           npx tsx tests/client_edge.test.ts

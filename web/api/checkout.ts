@@ -84,8 +84,9 @@ export const POST = safe(async (req: Request) => {
   if (limited) return limited
   // The suggested-amount arm is the one the server showed this visitor for this pet (api/ask.ts), never a
   // value from the browser, so the bandit's statistics cannot be poisoned by forged requests.
-  const [shown] = await sql`SELECT arm FROM ask_impressions WHERE visitor_hash = ${visitorHash(req)} AND pet_id = ${pet.id}`
+  const [shown] = await sql`SELECT arm, policy FROM ask_impressions WHERE visitor_hash = ${visitorHash(req)} AND pet_id = ${pet.id}`
   const arm: string | null = shown ? shown.arm : null
+  const askPolicy: string | null = shown ? shown.policy : null
 
   const amountSen = amountRm * 100
   const tipSen = Math.round((amountSen * tipPct) / 100)
@@ -108,7 +109,7 @@ export const POST = safe(async (req: Request) => {
   })
 
   // Everything needed to rebuild the ledger row lives on the session too (see stripe-webhook.ts).
-  const metadata = { petId: pet.id, mode, amountSen: String(amountSen), tipSen: String(tipSen), arm: arm ?? '' }
+  const metadata = { petId: pet.id, mode, amountSen: String(amountSen), tipSen: String(tipSen), arm: arm ?? '', askPolicy: askPolicy ?? '' }
   const session = await stripe().checkout.sessions.create({
     mode: mode === 'monthly' ? 'subscription' : 'payment',
     line_items: lineItems,
@@ -120,7 +121,7 @@ export const POST = safe(async (req: Request) => {
   })
 
   const tags = donorTags(req)
-  await sql`INSERT INTO donations (pet_id, mode, amount_sen, tip_sen, stripe_session, ask_arm, network_hash, owner_hash)
-    VALUES (${pet.id}, ${mode}, ${amountSen}, ${tipSen}, ${session.id}, ${arm}, ${tags.network}, ${tags.owner})`
+  await sql`INSERT INTO donations (pet_id, mode, amount_sen, tip_sen, stripe_session, ask_arm, ask_policy, network_hash, owner_hash)
+    VALUES (${pet.id}, ${mode}, ${amountSen}, ${tipSen}, ${session.id}, ${arm}, ${askPolicy}, ${tags.network}, ${tags.owner})`
   return withCookie(json({ url: session.url }), tags.cookie)
 })

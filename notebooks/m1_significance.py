@@ -126,9 +126,13 @@ for seed in SEEDS:
         for tr, va in folds:  # QWK thresholds learned on the other folds' out-of-fold scores
             cls[va] = np.digitize(score[va], fit_thr(score[tr], y[tr]))
         for k, (tr, va) in enumerate(folds):
-            rows.append({"variant": name, "seed": seed, "fold": k, "n_train": int(len(tr)), "n_test": int(len(va)),
-                         "qwk": float(cohen_kappa_score(y[va], cls[va], weights="quadratic")),
-                         "auc": float(roc_auc_score(long[va], plong[va]))})
+            row = {"variant": name, "seed": seed, "fold": k, "n_train": int(len(tr)), "n_test": int(len(va)),
+                   "qwk": float(cohen_kappa_score(y[va], cls[va], weights="quadratic")),
+                   "auc": float(roc_auc_score(long[va], plong[va]))}
+            if not np.isnan(P[va]).any():  # whole 5-class forecast: RPS, and the same for the training folds' class mix
+                row["rps"] = float(rps(P[va], y[va]))
+                row["rps_prior"] = float(rps(np.tile(np.bincount(y[tr], minlength=5) / len(tr), (len(va), 1)), y[va]))
+            rows.append(row)
         rec = {"variant": name, "seed": seed, "qwk": round(float(cohen_kappa_score(y, cls, weights="quadratic")), 4),
                "longstay_auc": round(float(roc_auc_score(long, plong)), 4)}
         if not np.isnan(P).any():
@@ -157,7 +161,21 @@ def nb_test(a, metric):
 
 
 tests = [nb_test(v, m) for v in VARIANTS if v != DEPLOYED for m in ("qwk", "auc")]
+tests += [nb_test(v, "rps") for v in VARIANTS if v != DEPLOYED and R[R.variant == v]["rps"].notna().all()]
 for t in tests: print(t)
+
+# Ranked probability score skill of the deployed model over the class prior (the training folds' class mix), with
+# the same corrected test: does the whole 5-class forecast beat simply knowing how often each class occurs?
+D = R[R.variant == DEPLOYED].sort_values(["seed", "fold"])
+dd = (D.rps_prior - D.rps).values; J = len(dd); var = np.var(dd, ddof=1) * (1 / J + float((D.n_test / D.n_train).mean()))
+half = stats.t.ppf(0.975, J - 1) * np.sqrt(var)
+skill = 1 - D.rps.values / D.rps_prior.values
+rps_skill = {"deployed_rps": round(float(D.rps.mean()), 4), "class_prior_rps": round(float(D.rps_prior.mean()), 4),
+             "skill": round(float(skill.mean()), 4), "skill_min_fold": round(float(skill.min()), 4),
+             "rps_gain": round(float(dd.mean()), 4), "ci95": [round(float(dd.mean() - half), 4), round(float(dd.mean() + half), 4)],
+             "p_corrected": round(float(2 * stats.t.sf(abs(dd.mean() / np.sqrt(var)), J - 1)), 6), "paired_folds": J,
+             "note": "RPS (Epstein 1969; Gneiting & Raftery 2007) scores all five wait classes in order; skill = 1 - RPS / RPS of the class prior"}
+print("RPS skill", rps_skill)
 Q = pd.DataFrame(pooled)
 summary = {v: {k: {"mean": round(float(g[k].mean()), 4), "sd": round(float(g[k].std(ddof=1)), 4)}
                for k in ("qwk", "longstay_auc", "longstay_brier", "rps", "logloss") if k in g and g[k].notna().all()}
@@ -166,6 +184,6 @@ os.makedirs(f"{ROOT}/artifacts", exist_ok=True)
 json.dump({"method": "3 fold seeds x StratifiedGroupKFold(5) by RescuerID; Nadeau & Bengio (2003) corrected resampled t-test "
                      "on paired per-fold differences vs the deployed model",
            "seeds": list(SEEDS), "deployed": DEPLOYED, "rps_class_prior": rps_prior, "summary": summary,
-           "tests_vs_deployed": tests, "pooled": pooled, "per_fold": rows},
+           "tests_vs_deployed": tests, "rps_skill": rps_skill, "pooled": pooled, "per_fold": rows},
           open(f"{ROOT}/artifacts/m1_significance.json", "w"), indent=1)
 print("saved artifacts/m1_significance.json; RPS of the class prior", rps_prior)

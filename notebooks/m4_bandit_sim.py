@@ -39,6 +39,7 @@ RATIOS = [0.3, 0.45, 0.6, 0.8, 1.0]
 HORIZONS = [300, 1000, 3000]  # impressions: a month of one shelter's traffic .. a busy platform's week
 REPS = 400
 SEED = 20261216
+HOLDOUT_SHARE = 0.1  # same as askBandit.ts: share of new visitors shown a uniformly random arm
 
 
 def choose(imp, conv, rev, rng):
@@ -55,6 +56,8 @@ def run(policy, p, pick, T, rng):
     for t in range(T):
         if policy == "thompson":
             a = choose(imp, conv, rev, rng)
+        elif policy == "thompson_holdout":  # the live policy: 10% uniform holdout, Thompson otherwise
+            a = np.where(rng.random(REPS) < HOLDOUT_SHARE, rng.integers(0, 2, REPS), choose(imp, conv, rev, rng))
         elif policy == "uniform":
             a = rng.integers(0, 2, REPS)
         else:
@@ -119,6 +122,25 @@ def main():
     summary = {str(T): agg(T) for T in HORIZONS}
     print(json.dumps(summary, indent=1))
 
+    # The deployed policy keeps a 10% uniform holdout so real lift can be measured once donors arrive. Its price:
+    # revenue of Thompson-with-holdout vs pure Thompson over the same scenarios (own random stream, so the
+    # numbers above are unchanged).
+    hrng = np.random.default_rng(SEED + 1)
+    hold = {}
+    for T in HORIZONS:
+        th_share, ho_share = [], []
+        for prof, pk in PICKS.items():
+            pick = np.array(pk)
+            for p0 in BASE_P:
+                for r in RATIOS:
+                    p = np.array([p0, p0 * r]); ev = p * (pick * AMT).sum(axis=1); oracle = ev.max() * T
+                    th_share.append(run("thompson", p, pick, T, hrng)[0].mean() / oracle)
+                    ho_share.append(run("thompson_holdout", p, pick, T, hrng)[0].mean() / oracle)
+        hold[str(T)] = {"thompson": round(float(np.mean(th_share)), 4), "thompson_with_holdout": round(float(np.mean(ho_share)), 4),
+                        "revenue_cost_of_holdout": round(float(1 - np.mean(ho_share) / np.mean(th_share)), 4),
+                        "holdout_impressions": int(round(HOLDOUT_SHARE * T))}
+        print("holdout", T, hold[str(T)], flush=True)
+
     # Fixture for the TS twin: for a few states of the arm statistics, how often each arm is chosen.
     states = [
         {"a10-20-50": (0, 0, 0), "a20-50-100": (0, 0, 0)},
@@ -146,6 +168,10 @@ def main():
         "arms": ARMS, "pick_profiles": PICKS, "base_conversion": BASE_P, "high_arm_conversion_ratio": RATIOS,
         "horizons": HORIZONS, "runs_per_scenario": REPS, "seed": SEED,
         "summary_share_of_oracle_revenue": summary, "scenarios": scenarios,
+        "holdout": {"share": HOLDOUT_SHARE, "by_impressions": hold,
+                    "note": "Deployed policy: a uniform random 10% holdout measures real lift (Thompson vs random) "
+                            "without simulation assumptions; each impression logs its propensity for inverse-"
+                            "propensity offline evaluation (Li et al. 2011)."},
     }
     (ROOT / "artifacts" / "m4_bandit_sim.json").write_text(json.dumps(out, indent=1))
     print(f"done in {time.time() - t0:.0f}s")

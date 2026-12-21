@@ -48,6 +48,8 @@ photo, text = sig[("listing fields only", "qwk")], sig[("deployed + description 
 noise = cal["ece_noise"]
 ov = A["m2d_overlap_check"]
 m3full = A["m3_abuse_shield"]
+hold = A["m4_bandit_sim"]["holdout"]
+rps_skill = A["m1_significance"]["rps_skill"]
 f2 = lambda x: f"{x:.2f}"
 f3 = lambda x: f"{x:.3f}"
 pct = lambda x: f"{round(x * 100)}%"
@@ -101,6 +103,10 @@ CLAIMS = {
     "M4 worst": f"worst case ({pct(sim['thompson']['worst'])})",
     "M4 fixed worst": f"({round(100 * min(sim['fixed_low']['worst'], sim['fixed_high']['worst']))}–{pct(max(sim['fixed_low']['worst'], sim['fixed_high']['worst']))})",
     "M4 sensitivity": "under 1 point" if sens_spread < 0.01 else f"FAIL: prior spread {sens_spread:.3f}",
+    "M4 holdout": f"{round(hold['share'] * 100)}% random holdout ({hold['by_impressions']['3000']['revenue_cost_of_holdout'] * 100:.1f}% revenue cost",
+    "M1 RPS skill": f"beats the class mix by {pct(rps_skill['skill'])}",
+    "M1 RPS p": "(p < 0.001)" if rps_skill["p_corrected"] < 0.001 else f"(p = {rps_skill['p_corrected']:.3f})",
+    "test suites": f"{len(list((ROOT / 'web/tests').glob('*.test.ts')))} test suites",
     "fixed cost": f"RM {round(cost['fixed_rm_month'])} a month",
     "marginal cost": f"RM {cost['marginal_rm_per_1000']:.2f} per 1,000",
     "donor rate base": f"{cost['giving']['donor_rate']['base'] * 100:.1f}% of users give RM {cost['giving']['gift_rm']}",

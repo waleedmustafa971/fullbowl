@@ -294,3 +294,29 @@ Every result below is produced by the pipeline and lands in artifacts/; the writ
   file unchanged (byte-identical re-export).
 - **Tip share** (tools/cost_model.py): 5% assumed → 3.88%, the average add-on at a 10% default in Altmann et al.
   (IZA DP 8680).
+
+## 2026-12-21: The last five gaps from the literature review (live checks, RPS, giving-design evidence, listing tips)
+- **M4 holdout and propensity logging** (web/api/_lib/askBandit.ts, api/ask.ts). 10% of new (visitor, pet) pairs
+  get a uniformly random arm; each impression stores its policy and the mixed policy's probability of the arm shown
+  (Thompson probability from 400 posterior draws), so real lift is a plain holdout comparison and later policies
+  can be scored offline by inverse propensity weighting (Li et al. 2011). Checkout carries the policy into the
+  ledger row and the Stripe metadata; the webhook rebuild keeps it and drops forged values. Simulated price
+  (notebooks/m4_bandit_sim.py, own random stream so earlier numbers are unchanged): 0.5% / 0.4% / 0.8% of revenue at
+  300 / 1,000 / 3,000 impressions. Tests: ask_bandit (holdout share; mean IPS weight per arm within 0.02 of 1) and
+  live_checks (database, end to end).
+- **M1 ranked probability score with the corrected test** (m1_significance.py, now per fold). Deployed RPS 0.1412 vs
+  0.1643 for the training folds' class mix: 14.1% skill (lowest fold 12.5%), gain 0.0231 (95% CI 0.0211 to 0.0251),
+  p < 0.001 over 15 paired folds. Without photo features RPS is worse by 0.0047 (p < 0.001); text, ordinal and
+  breed-by-frequency do not change it (p 0.23 to 0.73). All earlier QWK/AUC numbers and tests are byte-identical.
+- **Calibration on real outcomes** (schema: pets.listed_long_stay, frozen at first listing). /api/ledger reports
+  predicted vs observed long-stay share for pets listed 100+ days ago (unlisted, never-adopted pets excluded as
+  unknown); the dashboard shows it and the date of the first check. Action rule on /models ("Monitoring after
+  launch"): act once 200 waited and 200 did not (Van Calster et al. 2019) and the gap's 95% CI excludes zero; update
+  the intercept first.
+- **Evidence behind the giving design** on /models: one identified pet (Kogut & Ritov 2005), 1:1 match (Karlan &
+  List 2007: +22% response, +19% revenue per letter, 2:1 and 3:1 no better), 10% default tip (Altmann et al. 2014:
+  higher add-on defaults raise platform income; gift defaults leave totals unchanged).
+- **Listing tips** (src/lib/listingTips.ts, List a pet and Studio): third-person descriptions (Rix et al. 2021),
+  kennel photos are fine (Nakamura et al. 2020), plain temperament words (Nakamura et al. 2019), photos (our data).
+  The voice tip flags a first-person description as it is typed. Test: listing_tips.
+

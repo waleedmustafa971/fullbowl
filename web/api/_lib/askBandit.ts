@@ -2,12 +2,20 @@
 // per impression: conversion rate ~ Beta(1 + conversions, 1 + impressions - conversions), times the arm's mean
 // gift shrunk toward its middle suggested amount (GIFT_PRIOR_WEIGHT pseudo-gifts). notebooks/m4_bandit_sim.py
 // runs this same rule in simulation against fixed asks and a uniform A/B split.
+//
+// Holdout: HOLDOUT_SHARE of new (visitor, pet) pairs get an arm uniformly at random instead. Comparing the two groups
+// gives an unbiased estimate of what the bandit actually adds once real donors arrive (the simulation can only
+// assume donor behaviour). Every impression also stores its propensity, the probability that the mixed policy shows
+// that arm, so future policies can be evaluated offline on the logged data by inverse propensity weighting
+// (Li et al. 2011, "Unbiased offline evaluation of contextual-bandit-based news article recommendation algorithms").
 
 export const ARMS: Record<string, [number, number, number]> = {
   'a10-20-50': [10, 20, 50],
   'a20-50-100': [20, 50, 100],
 }
 export const GIFT_PRIOR_WEIGHT = 3
+export const HOLDOUT_SHARE = 0.1
+export type AskPolicy = 'thompson' | 'holdout'
 
 export interface ArmStats { arm: string; impressions: number; conversions: number; revenueRm: number }
 
@@ -45,4 +53,22 @@ export function chooseArm(stats: ArmStats[], rand: () => number = Math.random): 
     if (v > bestV) { best = arm; bestV = v }
   }
   return best
+}
+
+/** Probability that Thompson sampling picks each arm in this state, estimated from `draws` posterior draws. */
+export function thompsonProbabilities(stats: ArmStats[], draws = 400, rand: () => number = Math.random): Record<string, number> {
+  const n: Record<string, number> = Object.fromEntries(Object.keys(ARMS).map((a) => [a, 0]))
+  for (let i = 0; i < draws; i++) n[chooseArm(stats, rand)]++
+  return Object.fromEntries(Object.entries(n).map(([a, c]) => [a, c / draws]))
+}
+
+/** The live policy: a uniform holdout with probability HOLDOUT_SHARE, Thompson sampling otherwise. `propensity` is
+ *  the probability that this mixed policy shows `arm` in the current state (logged for offline evaluation). */
+export function assignArm(stats: ArmStats[], rand: () => number = Math.random): { arm: string; policy: AskPolicy; propensity: number } {
+  const arms = Object.keys(ARMS)
+  const pTs = thompsonProbabilities(stats, 400, rand)
+  const holdout = rand() < HOLDOUT_SHARE
+  const arm = holdout ? arms[Math.min(arms.length - 1, Math.floor(rand() * arms.length))] : chooseArm(stats, rand)
+  const propensity = HOLDOUT_SHARE / arms.length + (1 - HOLDOUT_SHARE) * pTs[arm]
+  return { arm, policy: holdout ? 'holdout' : 'thompson', propensity: Math.round(propensity * 10000) / 10000 }
 }

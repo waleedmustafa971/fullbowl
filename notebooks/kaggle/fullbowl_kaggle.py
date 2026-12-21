@@ -162,7 +162,9 @@ CHECKS = [  # name, getter, tolerance
     ("M2d appeal Spearman, clean head, unseen pets", lambda a: a["m2d_overlap_check.json"]["spearman_clean_head"]["unmatched"], 0.005),
     ("M3 bot model PR-AUC, all sessions", lambda a: a["m3_abuse_shield.json"]["cv"]["all"]["gbm_pr_auc"], 0.005),
     ("M3 PR-AUC, sessions without robots.txt", lambda a: a["m3_abuse_shield.json"]["robots_txt"]["without_them"]["gbm_pr_auc"], 0.005),
+    ("M1 RPS skill over the class prior", lambda a: a["m1_significance.json"]["rps_skill"]["skill"], 0.005),
     ("M4 bandit share of oracle revenue", m4, 1e-9),
+    ("M4 revenue cost of the 10% holdout", lambda a: a["m4_bandit_sim.json"]["holdout"]["by_impressions"]["3000"]["revenue_cost_of_holdout"], 1e-9),
 ]
 ok = True
 print(f"{'result':<46}{'published':>12}{'reproduced':>12}{'diff':>10}")

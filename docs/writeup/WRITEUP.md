@@ -6,8 +6,8 @@
 ## 1. The problem
 
 Most PetFinder.my rescuers are individuals paying for food and vet care themselves, and the cost grows every day a
-pet waits. The pets that wait longest are the ones donors scroll past. A general "Donate" button does not say which
-pet needs help now, or how much.
+pet waits. The pets that wait longest are the ones donors scroll past. A general "Donate" button says neither which
+pet needs help now nor how much.
 
 FullBowl, an add-on for PetFinder.my, predicts which pets will wait longest, turns the wait into a costed care goal,
 helps rescuers pick better photos, and lets donors, sponsors and sharers fund those pets, with a bot filter guarding
@@ -18,7 +18,7 @@ sponsor money. The image model runs in the visitor's browser, keeping costs low.
 1. **Overlooked feed.** Pets are ranked by predicted long-stay risk, not popularity. Each pet page shows the
    prediction and a care goal: food for the expected stay up to day 100 (where the data ends), 30 more days at a
    time after that, plus missing vaccines and sterilisation, priced from Malaysian NGO and vet fees.
-2. **Preview a listing.** A rescuer sees the predicted wait before posting.
+2. **Preview a listing.** A rescuer sees the predicted wait and study-backed listing tips before posting.
 3. **Pawtrait Studio** ranks photos with the appeal model, suggests a crop and draws a share card, on the device.
 4. **Give** once, or sponsor a bowl at RM 10/month; it moves to the next overlooked pet after adoption. A sponsor
    pool matches gifts 1:1 (up to RM 50). An optional tip funds PetFinder.my.
@@ -39,7 +39,7 @@ Payments run in Stripe test mode; payouts are simulated ledger entries. Everythi
 
 ## 4. Models, each trained on real outcomes
 
-The public notebook rebuilds every model from raw data and checks each headline number against the published one.
+The public notebook rebuilds every model from raw data and re-checks each headline number.
 
 **M1 Need Engine** (LightGBM: adoption speed, plus a long-stay head for "not adopted within 100 days").
 Folds are grouped by rescuer, so no rescuer is on both sides (3 seeds × 5 folds).
@@ -51,7 +51,8 @@ Folds are grouped by rescuer, so no rescuer is on both sides (3 seeds × 5 folds
 | **+ photo embedding + appeal score (shipped)** | **0.417 ± 0.007** | **0.771** |
 
 - The long-stay probability is well calibrated: ECE 0.010, within sampling noise (a perfectly calibrated model
-  averages 0.008 here; p = 0.15), slope 1.05. Recalibration did not help reliably, so none is applied.
+  averages 0.008 here; p = 0.15), slope 1.05.
+- RPS over all five classes beats the class mix by 14% (p < 0.001).
 - Of the 10% of pets ranked riskiest, 68% are long stays: 2.4 times the base rate.
 - Corrected paired tests (Nadeau–Bengio, 15 folds): photo features add +0.055 QWK (95% CI +0.024 to +0.087,
   p = 0.002). Text (+0.006 QWK, p = 0.54) and ordinal or regression set-ups do not: no text model or paid
@@ -62,10 +63,9 @@ Folds are grouped by rescuer, so no rescuer is on both sides (3 seeds × 5 folds
 
 - 5-fold RMSE is 17.79, against 20.59 for predicting the average.
 - Of two photos whose scores differ by 10+ points, it picks the higher-rated one 72% of the time (85% at 40+).
-  Studio therefore shows percentiles, not raw scores.
 - Keeping near-duplicate photos in one fold changes RMSE by 0.007: no memorisation.
 - **It transfers to adoption outcomes.** Scored on the *separate* adoption dataset, higher appeal goes with faster
-  adoption (Spearman −0.25 with the speed class, where lower is faster). It holds within the same rescuer (−0.22, CI −0.26 to −0.18), so it is not just better
+  adoption (Spearman −0.25 with the speed class; lower is faster). It holds within the same rescuer (−0.22, CI −0.26 to −0.18), so it is not just better
   rescuers taking better photos. 42% of pets in the lowest appeal quintile wait over 100 days, against 13% in the
   highest. 1,646 Pawpularity photos reappear in the adoption data; retrained without them and tested on other pets,
   Spearman is still −0.23.
@@ -90,19 +90,19 @@ and rescuer-only bounties bound it.
 
 **M4 Suggested amounts** (Thompson-sampling bandit). Simulated donors, labelled as such. Across 20
 response curves it earned 93% of the best possible revenue at 3,000 impressions, against 85% for random asks. It
-beat random in 18 of 20 curves, and its worst case (85%) is far above fixed asks (44–50%). Prior weights from 0 to 30
-move the mean by under 1 point. Real lift needs a post-launch A/B test; we do not claim it.
+beat random in 18 of 20 curves, and its worst case (85%) is far above fixed asks (44–50%). Prior weights 0–30
+move it under 1 point. A live 10% random holdout (0.8% revenue cost in simulation) measures real lift; none is claimed.
 
 ## 5. Who pays, and how the money reaches rescuers
 
-- **Donors** get a named pet, a costed goal, a 1:1 match and rollover after adoption.
+- **Donors** get one named pet (Kogut & Ritov 2005), a costed goal, a 1:1 match (larger ratios raise no more: Karlan
+  & List 2007) and rollover after adoption.
 - **Sponsors** (brands, CSR) fund matches and bounties for bot-filtered visits, with a public ledger. A 10% platform
   fee is invoiced on top, so pets receive the full amount.
 - **Pet owners** unlock a watermark-free Studio card, pay what you want (suggested RM 5): half to the most overlooked pet,
   half to PetFinder.my.
 
-Settlement is atomic and idempotent: three simultaneous payout runs paid each rescuer exactly once. Unverified
-rescuers are never paid.
+Settlement is atomic and idempotent: three simultaneous payout runs paid each rescuer exactly once.
 
 ## 6. Cost against funds, per 1,000 active users
 
@@ -131,9 +131,9 @@ measured under a 10% default (Altmann et al.).
 
 ## 8. Testing and reproducibility
 
-- **14 test suites on a separate test database:** browser-versus-Python model parity, payment lifecycle, concurrent
-  settlement and payouts, missions end to end, the red team, goal extensions and edge cases. CI runs lint,
-  typecheck, build and the publishable tests.
+- **16 test suites on a separate test database:** browser-versus-Python parity, payments, concurrent
+  payouts, missions, the red team, goal extensions, live checks and edge cases. CI runs lint,
+  typecheck, build and publishable tests.
 - `tools/download_data.sh` fetches all data with checksums; two pipeline scripts rebuild every model and number.
 
 ## 9. Limits
@@ -142,6 +142,6 @@ measured under a 10% default (Altmann et al.).
   never decide which animals get care.
 - No public data rates several photos of one pet, so ranking one pet's photos is untested.
 - The bot logs date from 2018, so the model is one layer, never the only gate.
-- Giving rates come from public benchmarks; conversion must be measured after launch.
+- Giving rates come from public benchmarks. Calibration and bandit lift are re-checked live by preset rules.
 
 Code: MIT. Documentation: CC BY 4.0.

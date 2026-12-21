@@ -6,6 +6,7 @@ import type { GbmModel } from '../lib/gbm'
 import { canRunPhotoModel, embedPhoto, loadNeed, loadPhotoModels, modelErrorMessage, needProba, photoModelNotice, scorePhoto,
   type Listing, type PhotoScores } from '../lib/models'
 import { riskBand } from '../lib/pets'
+import { listingTips } from '../lib/listingTips'
 
 interface Labels { breeds: { dog: [number, string][]; cat: [number, string][] }; colors: [number, string][]; states: [number, string][] }
 const SPEED = ['Same day', '1–7 days', '8–30 days', '31–90 days', '100+ days']
@@ -150,6 +151,18 @@ export default function ListPet() {
             <Field label="Description">
               <textarea className={`${input} h-28`} value={l.Description} onChange={(e) => set('Description')(e.target.value)} />
             </Field>
+            <div className="mt-3 rounded-xl bg-bowl-50 p-3 text-sm ring-1 ring-bowl-100" aria-live="polite">
+              <p className="font-medium">Listing tips from adoption studies</p>
+              <ul className="mt-1 space-y-1.5">
+                {listingTips(l).map((t) => (
+                  <li key={t.id} className={t.flagged ? 'text-ink' : 'text-ink/70'}>
+                    {t.flagged && <strong className="mr-1 text-red-700">Worth a look:</strong>}
+                    {t.text} <span className="text-xs text-ink/50">({t.source})</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-ink/50">These studies found associations on other countries' adoption sites, not proven causes.</p>
+            </div>
           </div>
         </form>
 

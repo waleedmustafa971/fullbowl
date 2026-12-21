@@ -1,5 +1,6 @@
 // GET /api/ledger            -> platform totals, per-pet funding and adoption status (feed + dashboard)
 // GET /api/ledger?pet=ID     -> one pet: raised so far (gifts + matches), current goal, sponsors, adoption status
+import { HOLDOUT_SHARE } from './_lib/askBandit.js'
 import { sponsorFeeSen } from './_lib/payouts.js'
 import { bad, getPet, json, RM, safe, sql } from './_lib/server.js'
 
@@ -53,6 +54,22 @@ export const GET = safe(async (req: Request) => {
   const adopted = await sql`SELECT id FROM pets WHERE adopted_at IS NOT NULL`
   // goals that have grown past the catalogue's (pets still waiting after day 100: api/cron.ts)
   const extended = await sql`SELECT id, goal_sen FROM pets WHERE extensions > 0 ORDER BY id`
+  // Live checks after launch. (1) Suggested amounts: the 10% uniform holdout against Thompson sampling, per
+  // impression (api/_lib/askBandit.ts). (2) Calibration: pets listed at least 100 days ago, the long-stay probability
+  // predicted at listing vs the share actually still waiting at day 100.
+  const askImp = await sql`SELECT policy, count(*)::int AS n FROM ask_impressions GROUP BY policy`
+  const askPaid = await sql`SELECT ask_policy AS policy, count(*)::int AS gifts, COALESCE(SUM(amount_sen), 0)::int AS sen
+    FROM donations WHERE status = 'paid' AND mode <> 'studio' AND ask_policy IS NOT NULL GROUP BY ask_policy`
+  const [cal] = await sql`SELECT count(*)::int AS n, AVG(listed_long_stay)::float AS predicted,
+      AVG(CASE WHEN adopted_at IS NULL OR adopted_at > listed_at + interval '100 days' THEN 1 ELSE 0 END)::float AS observed,
+      (SELECT min(listed_at) + interval '100 days' FROM pets WHERE listed_long_stay IS NOT NULL AND (listed OR adopted_at IS NOT NULL)) AS first_due
+    FROM pets WHERE listed_long_stay IS NOT NULL AND (listed OR adopted_at IS NOT NULL) -- unlisted, never adopted: outcome unknown
+      AND listed_at <= now() - interval '100 days'`
+  const askGroup = (policy: string) => {
+    const imp = askImp.find((r) => r.policy === policy)?.n ?? 0, paid = askPaid.find((r) => r.policy === policy)
+    return { impressions: imp, gifts: paid?.gifts ?? 0, revenueRm: RM(paid?.sen ?? 0),
+      rmPerImpression: imp ? Math.round((paid?.sen ?? 0) / imp) / 100 : null }
+  }
   const fee = (p: Record<string, any>) => sponsorFeeSen(p.spent_sen, p.bounty_spent_sen, p.platform_fee_bp)
   return json({
     donatedRm: RM(t.donated), matchedRm: RM(t.matched), platformTipsRm: RM(t.tips),
@@ -68,5 +85,8 @@ export const GET = safe(async (req: Request) => {
     byPet: byPet.map((p) => ({ petId: p.pet_id, raisedRm: RM(p.raised), gifts: p.gifts })),
     adoptedPetIds: adopted.map((a) => a.id as string),
     extendedGoals: extended.map((p) => ({ petId: p.id as string, goalRm: RM(p.goal_sen) })),
+    askExperiment: { holdoutShare: HOLDOUT_SHARE, thompson: askGroup('thompson'), holdout: askGroup('holdout') },
+    calibrationLive: { pets: cal.n, predicted: cal.predicted === null ? null : Math.round(cal.predicted * 1000) / 1000,
+      observed: cal.observed === null ? null : Math.round(cal.observed * 1000) / 1000, firstCheck: cal.first_due },
   })
 })

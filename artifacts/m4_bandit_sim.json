@@ -1264,5 +1264,29 @@
    "p_thompson_beats_uniform": 0.9087,
    "thompson_share_on_better_arm": 0.9079
   }
- ]
+ ],
+ "holdout": {
+  "share": 0.1,
+  "by_impressions": {
+   "300": {
+    "thompson": 0.8842,
+    "thompson_with_holdout": 0.8799,
+    "revenue_cost_of_holdout": 0.0049,
+    "holdout_impressions": 30
+   },
+   "1000": {
+    "thompson": 0.9065,
+    "thompson_with_holdout": 0.903,
+    "revenue_cost_of_holdout": 0.0038,
+    "holdout_impressions": 100
+   },
+   "3000": {
+    "thompson": 0.934,
+    "thompson_with_holdout": 0.9263,
+    "revenue_cost_of_holdout": 0.0082,
+    "holdout_impressions": 300
+   }
+  },
+  "note": "Deployed policy: a uniform random 10% holdout measures real lift (Thompson vs random) without simulation assumptions; each impression logs its propensity for inverse-propensity offline evaluation (Li et al. 2011)."
+ }
 }

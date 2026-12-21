@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import ProgressBar from '../components/ProgressBar'
 import PayoutAdmin from '../components/PayoutAdmin'
 import ShelterTools from '../components/ShelterTools'
-import { goalMap, useLedger, usePets } from '../lib/pets'
+import { goalMap, useLedger, usePets, type Ledger } from '../lib/pets'
 import { rm } from '../lib/money'
 
 function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
@@ -16,6 +16,55 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
   )
 }
 
+/** The checks the models page promises after launch, computed live from the ledger (api/ledger.ts). */
+function LiveChecks({ ledger }: { ledger: Ledger }) {
+  const ax = ledger.askExperiment, cl = ledger.calibrationLive
+  if (!ax || !cl) return null
+  const pct = (x: number) => `${(100 * x).toFixed(1)}%`
+  const due = cl.firstCheck ? new Date(cl.firstCheck).toLocaleDateString('en-MY', { day: 'numeric', month: 'long', year: 'numeric' }) : null
+  return (
+    <div className="mt-10">
+      <h2 className="text-xl font-semibold">Live model checks</h2>
+      <p className="mt-1 max-w-3xl text-sm text-ink/70">
+        What the simulations could only assume, measured on real visitors as they arrive (method on the{' '}
+        <Link to="/models" className="underline underline-offset-2">models page</Link>).
+      </p>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-bowl-100">
+          <p className="font-medium">Suggested amounts: bandit vs random holdout</p>
+          <table className="mt-2 w-full text-sm">
+            <thead><tr className="text-left text-ink/50"><th className="py-1">Policy</th><th className="text-right">Shown</th><th className="text-right">Gifts</th><th className="text-right">RM per view</th></tr></thead>
+            <tbody>
+              {(['thompson', 'holdout'] as const).map((k) => (
+                <tr key={k} className="border-t border-bowl-100">
+                  <td className="py-1">{k === 'thompson' ? 'Thompson sampling' : `Random (${Math.round(ax.holdoutShare * 100)}% holdout)`}</td>
+                  <td className="text-right tabular-nums">{ax[k].impressions}</td>
+                  <td className="text-right tabular-nums">{ax[k].gifts}</td>
+                  <td className="text-right tabular-nums">{ax[k].rmPerImpression === null ? '–' : ax[k].rmPerImpression.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-ink/50">Lift is only claimed once both groups have enough gifts for a confidence interval that excludes zero.</p>
+        </div>
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-bowl-100">
+          <p className="font-medium">Calibration on real outcomes</p>
+          {cl.pets > 0 && cl.predicted !== null && cl.observed !== null ? (
+            <p className="mt-2 text-sm">
+              Of <strong>{cl.pets}</strong> pets listed at least 100 days ago, the model predicted{' '}
+              <strong>{pct(cl.predicted)}</strong> would still be waiting at day 100; <strong>{pct(cl.observed)}</strong> were.
+            </p>
+          ) : (
+            <p className="mt-2 text-sm">
+              No pet has been listed for 100 days yet{due ? <>; the first check is due on <strong>{due}</strong></> : ''}. Each
+              pet's prediction is frozen when it is listed, so the comparison stays honest when the model is updated.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default function Dashboard() {
   const [refresh, setRefresh] = useState(0)
@@ -57,6 +106,8 @@ export default function Dashboard() {
       <p className="mt-3 text-sm text-ink/60">
         Where each rescuer's money is (held, ready, paid): <Link to="/rescuers" className="underline underline-offset-2">For rescuers</Link>.
       </p>
+
+      <LiveChecks ledger={ledger} />
 
       <h2 className="mt-10 text-xl font-semibold">Sponsor match pools</h2>
       <div className="mt-3 space-y-3">

@@ -1,6 +1,7 @@
 // "How the models work": every number is read from /models/evidence.json, which tools/build_evidence.py
 // compiles from the pipeline's own result files. Sentences that state a finding are computed from it too.
 import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { CAPS, CHECKOUT_LIMITS, HOLD_DAYS, MATCH_LIMITS, SHARE_LIMITS } from '../lib/limits'
 
 // The evidence file is produced by our own pipeline; its shape is documented in tools/build_evidence.py.
@@ -67,6 +68,10 @@ export default function Models() {
   const tfpr = (ev.abuse.time_ordered.blocks as any[]).filter((b) => b.test_block >= 3).map((b) => b.human_fpr_at_train_threshold)
   const tfprRange = `${pct(Math.min(...tfpr), 1)}–${pct(Math.max(...tfpr), 1)}`
   const pv = (x: number) => (x < 0.001 ? '< 0.001' : f(x, x < 0.01 ? 3 : 2))
+  const rs = sig.rps_skill
+  const rpsTests = (sig.tests_vs_deployed as any[]).filter((t) => t.metric === 'rps')
+  const rpsBetter = rpsTests.filter((t) => t.ci95[1] < 0)
+  const hold = ask.holdout, holdBy = hold.by_impressions
   const top10 = rk.find((r) => r.top_share === 0.1), top20 = rk.find((r) => r.top_share === 0.2)
   const slices = ev.need.slices as any[]
   const worstAuc = [...slices].sort((a, b) => a.auc - b.auc).slice(0, 5)
@@ -129,12 +134,23 @@ export default function Models() {
           (2003), which allows for the overlap between training sets. Only the photo features are a clear gain. The
           description text and three other ways to set up the model (ordinal, regression, breed by frequency) are not.
         </p>
-        <Table head={['Compared with the deployed model', 'Δ QWK (95% CI)', 'p', 'Δ long-stay AUC', 'p']}
+        <Table head={['Compared with the deployed model', 'Δ QWK (95% CI)', 'p', 'Δ long-stay AUC', 'p', 'Δ RPS (lower is better)', 'p']}
           rows={(sig.tests_vs_deployed as any[]).filter((t) => t.metric === 'qwk').map((t) => {
             const a = (sig.tests_vs_deployed as any[]).find((u) => u.metric === 'auc' && u.variant === t.variant)
+            const r = rpsTests.find((u) => u.variant === t.variant)
             return [t.variant, `${sign(t.mean_diff)} (${sign(t.ci95[0])} to ${sign(t.ci95[1])})`, pv(t.p_corrected),
-              sign(a.mean_diff), pv(a.p_corrected)]
+              sign(a.mean_diff), pv(a.p_corrected), r ? sign(r.mean_diff, 4) : 'no probabilities', r ? pv(r.p_corrected) : '–']
           })} />
+        <p>
+          <strong>Scoring the whole forecast.</strong> QWK and AUC each judge one summary of the five probabilities. The
+          ranked probability score (RPS; Epstein 1969) scores all five wait classes in order, so it also checks the class
+          mix behind every care goal. The deployed model scores <strong>{f(rs.deployed_rps, 4)}</strong> against{' '}
+          {f(rs.class_prior_rps, 4)} for simply predicting how often each class occurs: a <strong>{pct(rs.skill, 1)}</strong> skill
+          (lowest of {rs.paired_folds} folds: {pct(rs.skill_min_fold, 1)}; gain 95% CI {f(rs.ci95[0], 4)} to {f(rs.ci95[1], 4)},
+          p {pv(rs.p_corrected)}). {rpsBetter.length === 0
+            ? 'No alternative set-up has a clearly lower RPS.'
+            : `${rpsBetter.map((t) => t.variant).join(', ')} has a lower RPS, by ${rpsBetter.map((t) => f(-t.mean_diff, 4)).join(', ')}.`}
+        </p>
         <p>
           <strong>A feature we rejected.</strong> The number of pets each rescuer listed would add {sign(resc.qwk.mean - dep.qwk.mean)} QWK
           and {sign(resc.longstay_auc.mean - dep.longstay_auc.mean)} AUC. In the dataset it counts the rescuer's listings over the whole
@@ -385,6 +401,15 @@ export default function Models() {
           choice can win on average but fails badly when it guesses wrong. Real lift has to be measured with live donors.
         </p>
         <p>
+          <strong>How real lift will be measured.</strong> {pct(hold.share)} of new visitors are shown a set chosen at random
+          instead (a holdout). Comparing what the two groups give per view measures the bandit's real effect without any
+          assumption about donors; the <Link to="/dashboard" className="underline underline-offset-2">shelter dashboard</Link> shows
+          both groups live. In the simulation the holdout costs {pct(holdBy['1000'].revenue_cost_of_holdout, 1)} of revenue at
+          1,000 visitors and {pct(holdBy['3000'].revenue_cost_of_holdout, 1)} at 3,000. Every view also stores the probability
+          that the policy would show that set, so a future policy can be scored on the logged views before it goes live
+          (inverse propensity weighting: Li et al. 2011).
+        </p>
+        <p>
           The policy has one tuning constant: how many imaginary gifts at the middle amount it starts from
           (deployed: {ask.deployed_prior_weight}). Across {sens.filter((r) => r.impressions === 3000).map((r) => r.prior_weight).join(', ')}, the share of
           the best possible revenue stays between {pct(Math.min(...sensAt(1000)), 1)} and {pct(Math.max(...sensAt(1000)), 1)} at
@@ -433,6 +458,49 @@ export default function Models() {
         </p>
       </Section>
 
+      <Section title="Why the giving design looks like this">
+        <p>The models decide who is shown first. How people are asked to give follows field evidence:</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li><strong>One named pet, with a photo, per card and page.</strong> People give considerably more to one
+            identified victim than to an unidentified one, while identifying each member of a group had essentially no
+            effect (Kogut &amp; Ritov 2005). Each card and page asks for one listing, by name, with its photo, never for
+            &ldquo;the shelter&rdquo; in general.</li>
+          <li><strong>Sponsor matching at 1:1.</strong> In a natural field experiment with 50,000 past donors of a real
+            charity, announcing a match raised the share who gave by 22% and revenue per letter by 19%, and 2:1 or 3:1
+            matches did no better than 1:1 (Karlan &amp; List 2007). A 1:1 match stretches a sponsor's budget over three
+            times as many gifts as a 3:1 match.</li>
+          <li><strong>An optional tip, pre-set at 10%.</strong> On Germany's largest donation platform, higher default
+            tips raised what the platform received, while defaults on the gift itself did not change total giving
+            (Altmann et al. 2014). The tip can be set to zero, and the cost model uses the tip they measured
+            ({pct(cost.giving.tip_share, 2)} of gifts), not the default.</li>
+          <li><strong>Suggested amounts are learned, not assumed.</strong> Because a default amount pushes some donors up
+            and others down (same study), which set raises more is an empirical question: the bandit in section 6
+            answers it, and its holdout measures the answer.</li>
+        </ul>
+      </Section>
+
+      <Section title="Monitoring after launch">
+        <p>
+          A model validated on historical data can drift once real listings and donors arrive (Ovadia et al. 2019). Each
+          check below runs on data FullBowl already stores; the first two are on the{' '}
+          <Link to="/dashboard" className="underline underline-offset-2">shelter dashboard</Link> as live numbers.
+        </p>
+        <Table head={['What', 'Measured from', 'Acted on when', 'Action']} rows={[
+          ['Long-stay calibration', "Each pet's probability frozen when it is listed, against whether it was still waiting at day 100",
+            'At least 200 pets that waited and 200 that did not (Van Calster et al. 2019), and the predicted vs observed gap has a 95% CI that excludes zero',
+            'Re-fit the intercept (calibration-in-the-large) first; retrain only if the slope is off too'],
+          ['Ranking quality', 'Long-stay AUC on the same outcomes',
+            `The AUC's 95% CI falls below the validation value (${f(dep.longstay_auc.mean)})`,
+            'Retrain on PetFinder.my listings plus FullBowl outcomes, grouped by rescuer as before'],
+          ['Suggested amounts', `Gifts per view, bandit vs the ${pct(hold.share)} random holdout`,
+            'The difference has a 95% CI that excludes zero',
+            'Keep the bandit if it wins; if it loses, show random sets until the cause is found'],
+          ['Bot refusals', 'Every refused visit, stored with its reason and scores',
+            'About three weeks of FullBowl traffic are logged',
+            'Reset the threshold on FullBowl\'s own traffic; review a sample of refusals each month for real people'],
+        ]} />
+      </Section>
+
       <Section title="Intended use, and what the models must not be used for">
         <p>Written in the spirit of a model card (Mitchell et al. 2019): what each model is for, and where it must stop.</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -449,9 +517,8 @@ export default function Models() {
             visitor's set stable, and no profile of the donor is used.</li>
           <li><strong>Outside Malaysia or PetFinder.my.</strong> The models learned from historical PetFinder.my listings
             and Malaysian prices. Elsewhere, retrain and re-check calibration before use.</li>
-          <li><strong>After launch.</strong> Calibration is rechecked against real adoption outcomes as they arrive (probabilities
-            degrade when listings change: Ovadia et al. 2019); the bot threshold is reset once about three weeks of
-            FullBowl's own traffic are logged (section 3).</li>
+          <li><strong>After launch.</strong> Each model is checked against real outcomes on a fixed rule (see
+            &ldquo;Monitoring after launch&rdquo; above).</li>
         </ul>
       </Section>
 
@@ -463,7 +530,8 @@ export default function Models() {
           <li>The bot model learned from another website's traffic and transfers only partly (section 3). People's visits
             are tested as patterns, not measured on real FullBowl visitors yet; every refused visit is stored with its
             reason and scores so the false-positive rate can be checked after launch.</li>
-          <li>The suggested-amount bandit is validated only in simulation (section 6).</li>
+          <li>The suggested-amount bandit is validated only in simulation (section 6) until its random holdout has
+            collected enough real gifts.</li>
           <li>The appeal score was validated on photos of different pets. Studio uses it to rank photos of the same pet,
             which no public dataset can test; the ranks are a guide, not a measured promise.</li>
           <li>Care costs are published Malaysian averages, not quotes. Shelters see the breakdown and the assumptions.</li>

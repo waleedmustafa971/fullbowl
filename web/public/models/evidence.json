@@ -689,8 +689,70 @@
      "p_corrected": 0.1972,
      "p_naive": 0.010531,
      "paired_folds": 15
+    },
+    {
+     "variant": "listing fields only",
+     "metric": "rps",
+     "mean_diff": 0.0047,
+     "ci95": [
+      0.0036,
+      0.0059
+     ],
+     "p_corrected": 0.0,
+     "p_naive": 0.0,
+     "paired_folds": 15
+    },
+    {
+     "variant": "deployed + description text",
+     "metric": "rps",
+     "mean_diff": -0.0001,
+     "ci95": [
+      -0.0006,
+      0.0005
+     ],
+     "p_corrected": 0.7287,
+     "p_naive": 0.453383,
+     "paired_folds": 15
+    },
+    {
+     "variant": "ordinal (4 cumulative models)",
+     "metric": "rps",
+     "mean_diff": 0.0002,
+     "ci95": [
+      -0.0004,
+      0.0007
+     ],
+     "p_corrected": 0.5538,
+     "p_naive": 0.207279,
+     "paired_folds": 15
+    },
+    {
+     "variant": "breed by frequency",
+     "metric": "rps",
+     "mean_diff": -0.0003,
+     "ci95": [
+      -0.0008,
+      0.0002
+     ],
+     "p_corrected": 0.2321,
+     "p_naive": 0.016508,
+     "paired_folds": 15
     }
-   ]
+   ],
+   "rps_skill": {
+    "deployed_rps": 0.1412,
+    "class_prior_rps": 0.1643,
+    "skill": 0.1406,
+    "skill_min_fold": 0.1253,
+    "rps_gain": 0.0231,
+    "ci95": [
+     0.0211,
+     0.0251
+    ],
+    "p_corrected": 0.0,
+    "paired_folds": 15,
+    "note": "RPS (Epstein 1969; Gneiting & Raftery 2007) scores all five wait classes in order; skill = 1 - RPS / RPS of the class prior"
+   }
   },
   "calibration": {
    "long_stay": {
@@ -1797,7 +1859,31 @@
     "worst_share_of_oracle": 0.8151
    }
   ],
-  "deployed_prior_weight": 3
+  "deployed_prior_weight": 3,
+  "holdout": {
+   "share": 0.1,
+   "by_impressions": {
+    "300": {
+     "thompson": 0.8842,
+     "thompson_with_holdout": 0.8799,
+     "revenue_cost_of_holdout": 0.0049,
+     "holdout_impressions": 30
+    },
+    "1000": {
+     "thompson": 0.9065,
+     "thompson_with_holdout": 0.903,
+     "revenue_cost_of_holdout": 0.0038,
+     "holdout_impressions": 100
+    },
+    "3000": {
+     "thompson": 0.934,
+     "thompson_with_holdout": 0.9263,
+     "revenue_cost_of_holdout": 0.0082,
+     "holdout_impressions": 300
+    }
+   },
+   "note": "Deployed policy: a uniform random 10% holdout measures real lift (Thompson vs random) without simulation assumptions; each impression logs its propensity for inverse-propensity offline evaluation (Li et al. 2011)."
+  }
  },
  "browser_parity": {
   "backbone": "dinov2s_w8",

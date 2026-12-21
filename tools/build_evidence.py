@@ -61,7 +61,7 @@ evidence = {
         "variants": {v: {k: mean_std(v, k) for k in ("qwk", "longstay_auc", "longstay_brier")}
                      for v in sorted({r["variant"] for r in variants})},
         "deployed": deployed,
-        "significance": {k: sig[k] for k in ("method", "deployed", "rps_class_prior", "summary", "tests_vs_deployed")},
+        "significance": {k: sig[k] for k in ("method", "deployed", "rps_class_prior", "summary", "tests_vs_deployed", "rps_skill")},
         # m1_calibration_errors.py: out-of-fold, rescuer-grouped; CIs from a rescuer bootstrap
         "calibration": {"long_stay": cal["long_stay"], "ci": cal["long_stay_ci"], "bootstrap": cal["bootstrap"], "noise": cal["ece_noise"],
                         "reliability": cal["reliability_equal_count"], "classwise": cal["classwise_calibration"],
@@ -79,7 +79,7 @@ evidence = {
     "ask": {"synthetic": m4["synthetic"], "note": m4["note"], "policy": m4["policy"], "arms": m4["arms"],
             "runs_per_scenario": m4["runs_per_scenario"], "ratios": m4["high_arm_conversion_ratio"],
             "base_conversion": m4["base_conversion"], "summary": m4["summary_share_of_oracle_revenue"],
-            "prior_sensitivity": m4s["rows"], "deployed_prior_weight": m4s["deployed_prior_weight"]},
+            "prior_sensitivity": m4s["rows"], "deployed_prior_weight": m4s["deployed_prior_weight"], "holdout": m4["holdout"]},
     "browser_parity": parity,
     "speed": mobile,
     "care_costs": {k: v for k, v in costs.items() if k not in ("note",)},

@@ -110,8 +110,9 @@ export async function ensureDonationRow(session: {
   const m = session.metadata ?? {}
   const amount = Number(m.amountSen), tip = Number(m.tipSen ?? 0)
   if (!m.petId || !Number.isInteger(amount) || amount <= 0) return
-  await sql`INSERT INTO donations (pet_id, mode, amount_sen, tip_sen, stripe_session, ask_arm)
+  const policy = m.askPolicy === 'thompson' || m.askPolicy === 'holdout' ? m.askPolicy : null
+  await sql`INSERT INTO donations (pet_id, mode, amount_sen, tip_sen, stripe_session, ask_arm, ask_policy)
     VALUES (${m.petId}, ${m.mode === 'monthly' || m.mode === 'studio' ? m.mode : 'once'}, ${amount}, ${Number.isInteger(tip) ? tip : 0},
-            ${session.id}, ${m.arm || null})
+            ${session.id}, ${m.arm || null}, ${policy})
     ON CONFLICT (stripe_session) DO NOTHING`
 }
