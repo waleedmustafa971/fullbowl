@@ -59,10 +59,13 @@ bash tools/run_pipeline.sh     # M2, M1, appeal head + ONNX, demo catalogue
 bash tools/run_finish.sh       # M3, M4, parity fixtures and tests, evidence page, server catalogue
 ```
 
-Or in one notebook: `notebooks/kaggle/fullbowl_kaggle.ipynb` (the public Kaggle notebook; source in the `.py` next to
-it, converted with `tools/py2ipynb.py`). It clones this repository, links the attached competition data, downloads
-and checks the Zenodo logs, runs every model step and compares each headline number with `artifacts/`. On a fresh
-clone it reproduced all of them exactly, in about 2 hours on CPU (most of it photo embedding; faster on a Kaggle GPU).
+Or in one notebook: `notebooks/kaggle/fullbowl_kaggle.ipynb`, published as the
+[public Kaggle notebook](https://www.kaggle.com/code/waleedalkhateeb/fullbowl-reproduce-every-model-and-number)
+(source in the `.py` next to it, converted with `tools/py2ipynb.py`). It clones this repository, installs the pinned
+versions from `requirements.txt`, links the attached competition data, downloads and checks the Zenodo logs, runs
+every model step and compares each headline number with `artifacts/`; at the end it deletes everything derived from
+the competition data from its output. On a fresh local clone it reproduced all of them exactly in about 2 hours on
+CPU; on Kaggle (GPU T4) all 14 checks pass in about 1.5 hours.
 
 ## Data and third-party licenses
 

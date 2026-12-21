@@ -332,3 +332,7 @@ Every result below is produced by the pipeline and lands in artifacts/; the writ
 - Fixes: requirements.txt now also pins pandas 3.1.2 and matplotlib 3.11.2 (both were used, neither was pinned); the
   notebook installs requirements.txt (onnxruntime-gpu of the same version on GPU) and prints the versions it ran with.
   Tolerances are unchanged.
+- Result: with the pinned versions the Kaggle run (GPU T4, Python 3.13) passes all 14 checks: ECE 0.0101 (published
+  0.0102), QWK 0.4194 (0.4168), RPS skill 0.1407 (0.1406); M2, M3 and M4 identical to 4 decimals. A last cell deletes
+  every git-ignored file (embeddings, per-pet predictions, downloaded logs and weights) from the notebook's output,
+  so the public notebook redistributes no competition data.

@@ -1,7 +1,7 @@
 # FullBowl: steady funding for the rescue pets most likely to be overlooked
 
 **Live demo:** https://fullbowl-xi.vercel.app · **Code (MIT):** https://github.com/waleedmustafa971/fullbowl ·
-**Notebook:** {{KAGGLE_NOTEBOOK_URL}} · **Video (3 min):** {{VIDEO_URL}}
+**Notebook:** https://www.kaggle.com/code/waleedalkhateeb/fullbowl-reproduce-every-model-and-number · **Video (3 min):** {{VIDEO_URL}}
 
 ## 1. The problem
 
