@@ -5,6 +5,7 @@ Every model is trained on real outcomes (adoption speed, photo engagement, label
 model runs in the visitor's browser, so the site costs close to nothing to keep online.
 
 **Live demo:** https://fullbowl-xi.vercel.app (payments are Stripe **test mode**: no real money moves)
+**Demo video (2:37):** https://www.youtube.com/watch?v=ORACaO9B_6g
 
 ## What is in it
 
